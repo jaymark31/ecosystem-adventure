@@ -1,0 +1,25 @@
+{
+  "name": "ecosystem-adventure",
+  "version": "1.0.0",
+  "description": "Ecosystem Adventure: Save Our Planet - an educational 2D browser game about environmental conservation, built with HTML5, CSS3, JavaScript (ES6) and Phaser 3.",
+  "type": "module",
+  "scripts": {
+    "start": "echo \"Open index.html in your browser (or run: npx http-server .)\" && npx --yes http-server . -p 8080 -o",
+    "check": "node scripts/check.js",
+    "smoke": "node scripts/smoke.js",
+    "flow": "node scripts/flow.js",
+    "verify:hud": "node scripts/verify_hud.js"
+  },
+  "keywords": [
+    "education",
+    "game",
+    "environment",
+    "phaser3",
+    "ecosystem"
+  ],
+  "license": "MIT",
+  "private": true,
+  "devDependencies": {
+    "puppeteer-core": "^23.11.1"
+  }
+}

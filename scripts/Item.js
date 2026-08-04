@@ -1,0 +1,84 @@
+/* =====================================================================
+   Item
+   Static registry of every item that can live in the player's inventory.
+   Each entry describes how the item is shown in the HUD / inventory modal,
+   whether it is a "tool" (selectable active item) and whether it is
+   consumed when used.
+
+   The registry keeps the InventoryManager and UI free of per-item logic:
+   add a new entry here and the whole inventory system picks it up.
+   ===================================================================== */
+
+export const ITEMS = {
+  // ----- Tools (selectable active items) ------------------------------
+  trash_bag: {
+    name: "Trash Bag",
+    icon: "bag",
+    tool: true,
+    consumable: false,
+    description: "A sturdy reusable bag for gathering litter.",
+    purpose: "Required to collect trash and recyclables. Never runs out.",
+  },
+  tree_seed: {
+    name: "Tree Seeds",
+    icon: "seed",
+    tool: true,
+    consumable: true,
+    description: "Seeds for planting native trees and coral.",
+    purpose: "Required to plant trees. Consumed with each tree planted.",
+  },
+  rescue_kit: {
+    name: "Animal Rescue Kit",
+    icon: "kit",
+    tool: true,
+    consumable: true,
+    description: "Bandages and gentle-care supplies for hurt animals.",
+    purpose: "Required to rescue trapped animals. Consumed with each rescue.",
+  },
+  water_bucket: {
+    name: "Water Bucket",
+    icon: "water_bucket",
+    tool: true,
+    consumable: true,
+    description: "A bucket of fresh, clean water.",
+    purpose: "Required to restore dry or polluted water spots.",
+  },
+
+  // ----- Collectibles (non-tools) --------------------------------------
+  recyclable: {
+    name: "Recyclable Waste",
+    icon: "plastic",
+    tool: false,
+    consumable: false,
+    description: "Litter collected for the recycling centre.",
+    purpose: "Every piece recycled keeps the ecosystem clean.",
+  },
+  eco_coin: {
+    name: "Eco Coin",
+    icon: "eco_coin",
+    tool: false,
+    consumable: false,
+    description: "A shiny token earned for extra-good eco work.",
+    purpose: "Bonus currency found hidden in the wild.",
+  },
+  eco_book: {
+    name: "Eco Fact Card",
+    icon: "eco_book",
+    tool: false,
+    consumable: false,
+    description: "A collectible card full of nature facts.",
+    purpose: "Unlocks an encyclopedia entry for this habitat.",
+  },
+};
+
+/** Tool item id used for each mission action (or null if none required). */
+export const TOOL_FOR_ACTION = {
+  plant: "tree_seed",
+  rescue: "rescue_kit",
+  clean: "water_bucket",
+};
+
+/** Returns the item definition, or null for unknown ids (old saves). */
+export function getItem(id) {
+  return ITEMS[id] || null;
+}

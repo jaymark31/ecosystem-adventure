@@ -1,0 +1,57 @@
+/* =====================================================================
+   Ecosystem Adventure - Save Our Planet
+   Global stylesheet for the HTML shell that hosts the Phaser canvas.
+   ===================================================================== */
+
+:root {
+  --ea-green: #2e8b57;
+  --ea-green-dark: #1f5c3b;
+  --ea-cream: #f7f1e3;
+  --ea-blue: #2f7fb5;
+  --ea-orange: #f4a261;
+  --ea-dark: #15302a;
+  --ea-font: "Comic Sans MS", "Chalkboard SE", "Comic Neue", "Segoe UI",
+    Verdana, sans-serif;
+  --ea-font-display: "Impact", "Arial Black", "Segoe UI", sans-serif;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 30%, #1d5c43 0%, #0c2b21 70%);
+  font-family: var(--ea-font);
+}
+
+#game-container {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#game-container canvas {
+  display: block;
+  max-width: 100vw;
+  max-height: 100vh;
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.55);
+}
+
+/* Large-text accessibility mode: bump CSS font sizes in DOM text as well */
+body.large-text {
+  font-size: 125%;
+}
+
+.noscript {
+  color: var(--ea-cream);
+  text-align: center;
+  padding: 2rem;
+}

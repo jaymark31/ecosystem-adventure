@@ -1,0 +1,1536 @@
+/* =====================================================================
+   TextureFactory
+   Generates every sprite / tile texture procedurally with Phaser Graphics,
+   so the game ships with zero external image assets. Cartoon-style art is
+   drawn with simple shapes (rects, circles, ellipses, triangles).
+
+   `generateAll(scene)` is called once from the Boot scene.
+   ===================================================================== */
+
+import { PALETTE as C } from "./Utilities.js";
+
+// ---------------------------------------------------------------------
+// Low-level helpers
+// ---------------------------------------------------------------------
+
+/** Render a draw callback into a texture of width w x height h. */
+function tex(scene, key, w, h, draw) {
+  const g = scene.add.graphics();
+  draw(g);
+  g.generateTexture(key, w, h);
+  g.destroy();
+}
+
+/** Build a horizontal tileset texture: one row of 32x32 tiles. */
+function tileset(scene, key, drawFns) {
+  const g = scene.add.graphics();
+  drawFns.forEach((fn, i) => {
+    g.save();
+    g.translateCanvas(i * 32, 0);
+    fn(g);
+    g.restore();
+  });
+  g.generateTexture(key, drawFns.length * 32, 32);
+  g.destroy();
+}
+
+function leaf(g, color, alpha, x, y, s) {
+  g.fillStyle(color, alpha);
+  g.fillEllipse(x, y, 5 * s, 3 * s);
+}
+
+// ---------------------------------------------------------------------
+// The player (Eco Ranger) - 4 walk frames, 32x32
+// ---------------------------------------------------------------------
+function drawPlayer(g, frame) {
+  g.clear();
+  const cx = 16;
+  const step = frame % 2 === 0 ? 0 : frame === 1 ? 1 : -1;
+  const bob = Math.abs(step);
+
+  g.fillStyle(0x000000, 0.18);
+  g.fillEllipse(cx, 30.5, 18, 5);
+
+  // legs + boots
+  g.fillStyle(0x4a2f1b);
+  g.fillRect(cx - 5 + step, 20 - bob * 0.5, 4, 9);
+  g.fillRect(cx + 1 - step, 20 - bob * 0.5, 4, 9);
+  g.fillStyle(0x2c1a0e);
+  g.fillRect(cx - 5 + step, 26 - bob * 0.5, 4, 3);
+  g.fillRect(cx + 1 - step, 26 - bob * 0.5, 4, 3);
+
+  // backpack
+  g.fillStyle(0x5b8c2a);
+  g.fillRoundedRect(cx - 7, 12, 5, 10, 2);
+
+  // body
+  g.fillStyle(0x3a8c3f);
+  g.fillRoundedRect(cx - 6, 12, 12, 10, 3);
+  g.fillStyle(0x2c6b2e);
+  g.fillRect(cx - 6, 20, 12, 2);
+
+  // arms + hands
+  g.fillStyle(0x3a8c3f);
+  g.fillRect(cx - 8 + (frame === 1 ? 1 : 0), 14, 3, 6);
+  g.fillRect(cx + 5 - (frame === 3 ? 1 : 0), 14, 3, 6);
+  g.fillStyle(0xf2c894);
+  g.fillRect(cx - 8 + (frame === 1 ? 1 : 0), 19, 3, 2);
+  g.fillRect(cx + 5 - (frame === 3 ? 1 : 0), 19, 3, 2);
+
+  // head + cap + hair + eyes
+  g.fillStyle(0xf2c894);
+  g.fillCircle(cx, 8 - bob * 0.3, 6);
+  g.fillStyle(0xd94f4f);
+  g.fillRect(cx - 6, 3 - bob * 0.3, 12, 4);
+  g.fillRoundedRect(cx - 7, 5 - bob * 0.3, 3, 3, 1);
+  g.fillStyle(0x5a3a1e);
+  g.fillRect(cx - 1, 2 - bob * 0.3, 2, 2);
+  g.fillStyle(0x1b1b1b);
+  g.fillRect(cx - 4, 9 - bob * 0.3, 2, 2);
+  g.fillRect(cx + 2, 9 - bob * 0.3, 2, 2);
+}
+
+// ---------------------------------------------------------------------
+// Enemies / hazards
+// ---------------------------------------------------------------------
+function drawLogger(g, swing) {
+  g.clear();
+  const cx = 16;
+  g.fillStyle(0x000000, 0.15);
+  g.fillEllipse(cx, 30, 16, 4);
+  g.fillStyle(0x3a3a3a);
+  g.fillRect(12, 21, 4, 9);
+  g.fillRect(16, 21, 4, 9);
+  g.fillStyle(0x8a5a2b);
+  g.fillRoundedRect(10, 12, 12, 10, 2);
+  g.fillRect(9, 13, 3, 5);
+  g.fillStyle(0x6b3f1d);
+  g.fillRect(21, 8, 2, 11);
+  g.fillStyle(0xcfd6dd);
+  g.fillRect(20 + (swing ? 2 : 0), 6, 6, 4);
+  g.fillStyle(0xe8b58a);
+  g.fillCircle(16, 8, 5);
+  g.fillStyle(0xf2d53f);
+  g.fillRect(12, 4, 9, 3);
+  g.fillRect(12, 4, 3, 4);
+  g.fillStyle(0x1b1b1b);
+  g.fillRect(13, 7, 2, 1.5);
+  g.fillRect(17, 7, 2, 1.5);
+  g.fillRect(14, 10, 4, 1);
+}
+
+function drawMiner(g, swing) {
+  g.clear();
+  const cx = 16;
+  g.fillStyle(0x000000, 0.15);
+  g.fillEllipse(cx, 30, 16, 4);
+  g.fillStyle(0x2f2f2f);
+  g.fillRect(12, 21, 4, 9);
+  g.fillRect(16, 21, 4, 9);
+  g.fillStyle(0xf4a261);
+  g.fillRoundedRect(10, 12, 12, 10, 2);
+  g.fillStyle(0xc86b2e);
+  g.fillRect(10, 19, 12, 3);
+  g.fillStyle(0x6b6f76);
+  g.fillRect(9, 13, 3, 5);
+  // pickaxe
+  g.fillStyle(0x7a4a21);
+  g.fillRect(22, 9, 2, 11);
+  g.fillStyle(0xb9c2ca);
+  g.fillTriangle(21, 8, 24, 8, 22.5, 4);
+  g.fillStyle(0xe8b58a);
+  g.fillCircle(16, 8, 5);
+  g.fillStyle(0x2b2b2b);
+  g.fillRect(11, 4, 10, 3);
+  g.fillRect(11, 4, 3, 5);
+  g.fillRect(17, 5, 2, 2);
+  g.fillStyle(0x1b1b1b);
+  g.fillRect(13, 7, 2, 1.5);
+  g.fillRect(17, 7, 2, 1.5);
+}
+
+function drawCloud(g) {
+  g.clear();
+  g.fillStyle(0x5a5f66, 0.85);
+  g.fillCircle(11, 20, 7);
+  g.fillCircle(20, 17, 8);
+  g.fillCircle(27, 20, 6);
+  g.fillRect(9, 18, 20, 8);
+  g.fillStyle(0x3c4147, 0.7);
+  g.fillCircle(15, 19, 4);
+  g.fillCircle(23, 18, 4);
+  g.fillStyle(0x8fae3f, 0.65);
+  g.fillCircle(13, 23, 2);
+  g.fillCircle(24, 23, 2);
+}
+
+function drawOil(g) {
+  g.clear();
+  g.fillStyle(0x14161a, 0.9);
+  g.fillEllipse(16, 22, 22, 12);
+  g.fillStyle(0x2a2f38, 0.8);
+  g.fillEllipse(13, 20, 8, 4);
+  g.fillStyle(0x41485c, 0.6);
+  g.fillEllipse(20, 24, 6, 3);
+  g.fillStyle(0x5b7fd4, 0.35);
+  g.fillEllipse(12, 25, 4, 2);
+  g.fillStyle(0x7fd48f, 0.3);
+  g.fillEllipse(19, 26, 3, 1.5);
+}
+
+function drawPlasticHeap(g) {
+  g.clear();
+  g.fillStyle(0xcfd6dc, 0.9);
+  g.fillEllipse(16, 23, 22, 10);
+  g.fillStyle(0xb9c2ca, 0.9);
+  g.fillEllipse(14, 20, 8, 5);
+  g.fillStyle(0x9fb6c9);
+  g.fillRect(13, 12, 5, 9);
+  g.fillStyle(0x748da3);
+  g.fillRect(13, 11, 5, 2);
+  g.fillStyle(0xcfe8f5);
+  g.fillRect(14, 13, 2, 2);
+}
+
+function drawFire(g, f) {
+  g.clear();
+  const lift = f === 1 ? 2 : f === 2 ? -1 : 0;
+  g.fillStyle(0xff7b1f, 0.9);
+  g.fillTriangle(16, 30, 10, 20, 16, 12 + lift);
+  g.fillTriangle(16, 30, 22, 20, 16, 12 + lift);
+  g.fillStyle(0xffd23f, 0.95);
+  g.fillTriangle(16, 28, 12, 22, 16, 16 + lift);
+  g.fillTriangle(16, 28, 20, 22, 16, 16 + lift);
+}
+
+function drawToxic(g) {
+  g.clear();
+  g.fillStyle(0x7fb03a, 0.85);
+  g.fillEllipse(16, 23, 20, 12);
+  g.fillStyle(0x9bd64f, 0.8);
+  g.fillEllipse(13, 20, 7, 5);
+  g.fillStyle(0xdfe89a, 0.9);
+  g.fillCircle(12, 24, 1.5);
+  g.fillCircle(19, 22, 1.5);
+  g.fillStyle(0x4c7a1f, 0.8);
+  g.fillCircle(21, 26, 2);
+}
+
+function drawVine(g) {
+  g.clear();
+  g.fillStyle(0x3f6d27, 0.9);
+  g.fillRoundedRect(8, 18, 16, 8, 4);
+  g.fillTriangle(10, 18, 8, 12, 14, 18);
+  g.fillTriangle(18, 18, 16, 12, 22, 18);
+  g.fillTriangle(24, 18, 26, 24, 20, 26);
+  g.fillTriangle(8, 26, 10, 30, 16, 26);
+  g.fillStyle(0x6fa83c, 0.9);
+  g.fillCircle(14, 21, 2.5);
+  g.fillCircle(19, 21, 2.5);
+}
+
+function drawInvasive(g) {
+  // larger stationary invasive plant with red berries
+  g.clear();
+  g.fillStyle(0x2f5a1e, 0.95);
+  g.fillTriangle(16, 4, 8, 24, 24, 24);
+  g.fillTriangle(16, 12, 4, 28, 28, 28);
+  g.fillStyle(0x4c7a2c, 0.95);
+  g.fillTriangle(16, 8, 12, 22, 20, 22);
+  g.fillStyle(0xb13a3a, 0.95);
+  g.fillCircle(14, 18, 2);
+  g.fillCircle(20, 20, 2);
+  g.fillCircle(11, 24, 2);
+  g.fillStyle(0x6b8e23);
+  g.fillTriangle(10, 26, 6, 30, 14, 30);
+  g.fillTriangle(22, 26, 18, 30, 26, 30);
+}
+
+// ---------------------------------------------------------------------
+// Animals (2 frames each for a little idle hop)
+// ---------------------------------------------------------------------
+function drawFox(g, f) {
+  g.clear();
+  const dy = f === 1 ? -1 : 0;
+  g.fillStyle(0x000000, 0.15);
+  g.fillEllipse(16, 29, 18, 4);
+  // body
+  g.fillStyle(0xe07830);
+  g.fillEllipse(16, 22 + dy, 16, 10);
+  // tail
+  g.fillStyle(0xe07830);
+  g.fillTriangle(24, 20 + dy, 30, 14 + dy, 30, 22 + dy);
+  g.fillStyle(0xf7f1e3);
+  g.fillTriangle(27, 15 + dy, 30, 14 + dy, 30, 18 + dy);
+  // legs
+  g.fillStyle(0x8a4a1c);
+  g.fillRect(11, 25 + dy, 2.5, 4);
+  g.fillRect(19, 25 + dy, 2.5, 4);
+  // head
+  g.fillStyle(0xe07830);
+  g.fillCircle(12, 15 + dy, 5.5);
+  // ears
+  g.fillTriangle(8, 11 + dy, 10, 6 + dy, 12, 11 + dy);
+  g.fillTriangle(11, 11 + dy, 13, 6 + dy, 15, 11 + dy);
+  // snout
+  g.fillStyle(0xf7f1e3);
+  g.fillEllipse(12, 17 + dy, 5, 3);
+  g.fillStyle(0x2b1a0a);
+  g.fillCircle(12, 16 + dy, 1.2);
+  g.fillStyle(0x1b1b1b);
+  g.fillCircle(9, 14 + dy, 1);
+}
+
+function drawTurtle(g, f) {
+  g.clear();
+  const dy = f === 1 ? -1 : 0;
+  g.fillStyle(0x000000, 0.15);
+  g.fillEllipse(16, 29, 20, 4);
+  // flippers
+  g.fillStyle(0x5aa04a);
+  g.fillEllipse(9, 24 + dy, 7, 4);
+  g.fillEllipse(23, 24 + dy, 7, 4);
+  // shell
+  g.fillStyle(0x2e7d52);
+  g.fillEllipse(16, 21 + dy, 16, 11);
+  g.fillStyle(0x4fae6d);
+  g.fillRoundedRect(12, 16 + dy, 8, 9, 2);
+  g.fillStyle(0x2e7d52);
+  g.fillRect(12, 19 + dy, 8, 2);
+  g.fillRect(15, 16 + dy, 2, 9);
+  // head
+  g.fillStyle(0x7fc46e);
+  g.fillEllipse(10, 19 + dy, 5, 4);
+  g.fillStyle(0x1b1b1b);
+  g.fillCircle(8, 18 + dy, 1);
+}
+
+function drawDeer(g, f) {
+  g.clear();
+  const dy = f === 1 ? -1 : 0;
+  g.fillStyle(0x000000, 0.15);
+  g.fillEllipse(16, 29, 18, 4);
+  // body
+  g.fillStyle(0xc58f4d);
+  g.fillEllipse(16, 22 + dy, 15, 9);
+  // legs
+  g.fillStyle(0x8a5a2b);
+  g.fillRect(11, 25 + dy, 2.5, 4);
+  g.fillRect(19, 25 + dy, 2.5, 4);
+  // neck + head
+  g.fillStyle(0xc58f4d);
+  g.fillRoundedRect(11, 12 + dy, 5, 10, 2);
+  g.fillEllipse(13, 12 + dy, 7, 5);
+  // antlers
+  g.fillStyle(0x8a5a2b);
+  g.fillTriangle(10, 11 + dy, 8, 5 + dy, 12, 9 + dy);
+  g.fillTriangle(15, 11 + dy, 18, 5 + dy, 16, 9 + dy);
+  g.fillTriangle(8, 5 + dy, 5, 3 + dy, 9, 6 + dy);
+  g.fillTriangle(18, 5 + dy, 21, 3 + dy, 17, 6 + dy);
+  g.fillStyle(0x1b1b1b);
+  g.fillCircle(11, 11 + dy, 1);
+  g.fillStyle(0xf7f1e3);
+  g.fillEllipse(13, 13 + dy, 2, 1.5);
+}
+
+function drawBird(g, f) {
+  g.clear();
+  const dy = f === 1 ? -2 : 0;
+  g.fillStyle(0x000000, 0.15);
+  g.fillEllipse(16, 29, 12, 3);
+  // legs
+  g.fillStyle(0xe07830);
+  g.fillRect(14, 24 + dy, 1.5, 5);
+  g.fillRect(19, 24 + dy, 1.5, 5);
+  // body
+  g.fillStyle(0x2f7fb5);
+  g.fillEllipse(16, 20 + dy, 10, 7);
+  // wing
+  g.fillStyle(0x1b4f73);
+  g.fillEllipse(14, 21 + dy, 6, 4);
+  // neck + head
+  g.fillStyle(0x2f7fb5);
+  g.fillCircle(11, 13 + dy, 4.5);
+  g.fillStyle(0xf7f1e3);
+  g.fillCircle(11, 13 + dy, 2);
+  // beak
+  g.fillStyle(0xf4a261);
+  g.fillTriangle(7, 13 + dy, 3, 12.5 + dy, 7, 15 + dy);
+  g.fillStyle(0x1b1b1b);
+  g.fillCircle(12, 12 + dy, 1);
+}
+
+function drawLynx(g, f) {
+  g.clear();
+  const dy = f === 1 ? -1 : 0;
+  g.fillStyle(0x000000, 0.15);
+  g.fillEllipse(16, 29, 18, 4);
+  g.fillStyle(0x9aa0a8);
+  g.fillEllipse(16, 22 + dy, 15, 9);
+  g.fillStyle(0x6f767f);
+  g.fillRect(11, 25 + dy, 2.5, 4);
+  g.fillRect(19, 25 + dy, 2.5, 4);
+  g.fillStyle(0x9aa0a8);
+  g.fillRoundedRect(10, 12 + dy, 6, 10, 2);
+  g.fillEllipse(12, 12 + dy, 8, 5.5);
+  // ear tufts
+  g.fillStyle(0x1b1b1b);
+  g.fillTriangle(8, 10 + dy, 9, 6 + dy, 11, 10 + dy);
+  g.fillTriangle(15, 10 + dy, 17, 6 + dy, 16, 10 + dy);
+  g.fillStyle(0xf7f1e3);
+  g.fillEllipse(10, 13 + dy, 3.5, 2.5);
+  g.fillStyle(0x1b1b1b);
+  g.fillCircle(10, 12 + dy, 1.2);
+  g.fillCircle(14, 12 + dy, 1.2);
+  g.fillRect(9, 15 + dy, 2, 0.8);
+  g.fillRect(13, 15 + dy, 2, 0.8);
+}
+
+// ---------------------------------------------------------------------
+// Cages (box + animal peeking) and trapped variants
+// ---------------------------------------------------------------------
+function drawCage(g, drawAnimal) {
+  g.clear();
+  // wooden frame
+  g.fillStyle(0x6b3f1d, 0.95);
+  g.fillRoundedRect(6, 8, 20, 18, 3);
+  g.fillStyle(0x8a5a2b, 0.95);
+  g.fillRect(8, 10, 16, 2);
+  g.fillRect(8, 14, 16, 2);
+  g.fillRect(8, 18, 16, 2);
+  g.fillRect(8, 22, 16, 2);
+  // bars
+  g.fillStyle(0xd8d2c4, 0.9);
+  g.fillRect(9, 10, 1.5, 14);
+  g.fillRect(13, 10, 1.5, 14);
+  g.fillRect(17, 10, 1.5, 14);
+  g.fillRect(21, 10, 1.5, 14);
+  // lock
+  g.fillStyle(0xf2d53f);
+  g.fillCircle(16, 12, 2);
+}
+
+function drawCageAnimal(g, drawAnimal) {
+  drawCage(g);
+  drawAnimal(g);
+}
+
+// ---------------------------------------------------------------------
+// Plants, trees and growth stages
+// ---------------------------------------------------------------------
+function drawSprout(g, leafColor) {
+  g.clear();
+  g.fillStyle(0x6b3f1d);
+  g.fillRect(15, 18, 2, 8);
+  g.fillStyle(leafColor);
+  g.fillEllipse(13, 17, 7, 4);
+  g.fillEllipse(19, 17, 7, 4);
+  g.fillEllipse(16, 15, 6, 3.5);
+}
+
+function drawTree(g, tall) {
+  g.clear();
+  const base = tall ? 14 : 18;
+  g.fillStyle(0x6b3f1d);
+  g.fillRect(14, base, 4, 14 - base + 8);
+  g.fillStyle(0x2e8b57);
+  g.fillCircle(16, base - 6, tall ? 12 : 10);
+  g.fillStyle(0x4fae6d);
+  g.fillCircle(13, base - 8, 5);
+  g.fillCircle(20, base - 5, 4);
+}
+
+function drawPine(g) {
+  g.clear();
+  g.fillStyle(0x6b3f1d);
+  g.fillRect(15, 18, 2, 9);
+  g.fillStyle(0x2f6d3f);
+  g.fillTriangle(16, 3, 8, 16, 24, 16);
+  g.fillStyle(0x3d8a52);
+  g.fillTriangle(16, 8, 9, 20, 23, 20);
+  g.fillStyle(0x4fae6d);
+  g.fillTriangle(16, 13, 10, 24, 22, 24);
+  g.fillStyle(0xf7f1e3, 0.7);
+  g.fillTriangle(14, 10, 13, 13, 16, 12);
+}
+
+function drawCoral(g, grown) {
+  g.clear();
+  const s = grown ? 1 : 0.55;
+  g.fillStyle(0x5a2f6b);
+  g.fillEllipse(16, 24, 14 * s + 8, 6);
+  g.fillStyle(0xff8fab);
+  g.fillRoundedRect(12, 18, 3, 8, 1);
+  g.fillRoundedRect(17, 16, 3, 10, 1);
+  g.fillRoundedRect(20, 19, 3, 7, 1);
+  g.fillStyle(0xffc2d1);
+  g.fillCircle(13, 18, 2);
+  g.fillCircle(18, 15, 2);
+  g.fillCircle(21, 18, 2);
+  g.fillStyle(0xff6f91);
+  g.fillCircle(15, 22, 1.5);
+  g.fillCircle(19, 20, 1.5);
+}
+
+function drawNativeGrass(g, grown) {
+  g.clear();
+  g.fillStyle(0x5a7d1e);
+  for (let i = 0; i < 5; i++) {
+    const x = 9 + i * 4;
+    const h = (grown ? 18 : 10) + (i % 2) * 4;
+    g.fillRect(x, 26 - h, 2, h);
+    g.fillTriangle(x - 1, 26 - h + 3, x + 1, 26 - h, x + 2, 26 - h + 3);
+  }
+  g.fillStyle(0x8fb33f);
+  g.fillTriangle(11, 26 - (grown ? 18 : 10) + 2, 13, 26 - (grown ? 18 : 10), 14, 26 - (grown ? 18 : 10) + 2);
+}
+
+function drawLily(g, grown) {
+  g.clear();
+  g.fillStyle(0x3f7d3a);
+  g.fillEllipse(16, 24, 16, 7);
+  g.fillTriangle(16, 24, 10, 22, 12, 27);
+  if (grown) {
+    g.fillStyle(0xff9fd0);
+    g.fillCircle(16, 18, 5);
+    g.fillStyle(0xffd23f);
+    g.fillCircle(16, 18, 2.5);
+    g.fillStyle(0xff9fd0);
+    g.fillEllipse(16, 13, 5, 3);
+  }
+}
+
+function drawCattail(g) {
+  g.clear();
+  g.fillStyle(0x5a7d1e);
+  g.fillRect(13, 12, 2, 16);
+  g.fillRect(19, 14, 2, 14);
+  g.fillStyle(0x7a4a21);
+  g.fillRoundedRect(12, 8, 4, 8, 2);
+  g.fillRoundedRect(18, 10, 4, 8, 2);
+}
+
+// ---------------------------------------------------------------------
+// Collectibles
+// ---------------------------------------------------------------------
+function drawPlasticBottle(g) {
+  g.clear();
+  g.fillStyle(0x8fc4e8, 0.9);
+  g.fillRoundedRect(12, 10, 8, 16, 3);
+  g.fillStyle(0x5b8cb8);
+  g.fillRect(13, 12, 2.5, 10);
+  g.fillStyle(0xd94f4f);
+  g.fillRect(12, 8, 8, 3);
+  g.fillStyle(0xe8eef3);
+  g.fillRect(14, 6, 4, 2);
+  g.fillStyle(0xffffff, 0.35);
+  g.fillRect(14, 11, 2, 8);
+}
+
+function drawPlasticBag(g) {
+  g.clear();
+  g.fillStyle(0xdfe8ee, 0.95);
+  g.fillRoundedRect(9, 13, 14, 12, 3);
+  g.fillStyle(0xcfd6dc);
+  g.fillRect(12, 8, 2, 6);
+  g.fillRect(18, 8, 2, 6);
+  g.fillStyle(0xffffff, 0.5);
+  g.fillEllipse(16, 19, 8, 5);
+  g.fillStyle(0xb9c2ca);
+  g.fillRect(9, 21, 14, 1.5);
+}
+
+function drawRing(g) {
+  g.clear();
+  g.fillStyle(0xe8eef3, 0.9);
+  for (let i = 0; i < 4; i++) {
+    const x = 7 + i * 6;
+    g.fillCircle(x + 2, 16, 3.2);
+  }
+  g.fillStyle(0x9fb0bd, 0.9);
+  for (let i = 0; i < 4; i++) {
+    const x = 7 + i * 6;
+    g.fillCircle(x + 2, 16, 1.6);
+  }
+}
+
+function drawGlassBottle(g) {
+  g.clear();
+  g.fillStyle(0x7fb872, 0.85);
+  g.fillRoundedRect(13, 12, 6, 14, 2);
+  g.fillRect(13, 9, 6, 4);
+  g.fillStyle(0x4c7a46);
+  g.fillRect(13, 12, 2, 9);
+  g.fillStyle(0xd9c57a);
+  g.fillRect(13, 6, 6, 3);
+  g.fillStyle(0xffffff, 0.3);
+  g.fillRect(14, 13, 2, 8);
+}
+
+function drawPaper(g) {
+  g.clear();
+  g.fillStyle(0xf2e9d0);
+  g.fillRoundedRect(10, 11, 12, 12, 2);
+  g.fillStyle(0xd8c9a3);
+  g.fillTriangle(14, 17, 18, 14, 18, 20);
+  g.fillRect(12, 20, 8, 1.5);
+  g.fillRect(12, 18, 8, 1.5);
+  g.fillStyle(0x8a5a2b, 0.4);
+  g.fillRect(20, 11, 2, 12);
+}
+
+function drawMetalCan(g) {
+  g.clear();
+  g.fillStyle(0xcfd6dd);
+  g.fillRoundedRect(12, 10, 8, 14, 2);
+  g.fillStyle(0x9fb0bd);
+  g.fillRect(12, 14, 8, 2);
+  g.fillStyle(0xd94f4f);
+  g.fillRect(12, 10, 8, 3);
+  g.fillStyle(0x8a5a2b);
+  g.fillRect(14, 24, 4, 2);
+  g.fillStyle(0xffffff, 0.4);
+  g.fillRect(14, 12, 2, 8);
+}
+
+function drawSeed(g) {
+  g.clear();
+  g.fillStyle(0x8fae3f);
+  g.fillRoundedRect(9, 10, 14, 14, 2);
+  g.fillStyle(0xffffff, 0.25);
+  g.fillRect(11, 12, 3, 3);
+  g.fillStyle(0x5a7d1e);
+  g.fillCircle(16, 17, 3);
+  g.fillRect(15, 17, 2, 5);
+  g.fillTriangle(16, 12, 14, 15, 18, 15);
+}
+
+function drawDroplet(g) {
+  g.clear();
+  g.fillStyle(0x4aa8e8, 0.9);
+  g.fillTriangle(16, 5, 9, 17, 23, 17);
+  g.fillCircle(16, 19, 7);
+  g.fillStyle(0xffffff, 0.4);
+  g.fillCircle(13, 16, 2);
+}
+
+function drawFirstAid(g) {
+  g.clear();
+  g.fillStyle(0xf7f1e3);
+  g.fillRoundedRect(9, 10, 14, 12, 2);
+  g.fillStyle(0xd94f4f);
+  g.fillRect(14, 12, 4, 8);
+  g.fillRect(12, 14, 8, 4);
+  g.fillStyle(0xcfc5ad);
+  g.fillRect(9, 10, 14, 2);
+}
+
+function drawCoin(g) {
+  g.clear();
+  g.fillStyle(0xe0a32a);
+  g.fillCircle(16, 16, 11);
+  g.fillStyle(0xf2d53f);
+  g.fillCircle(16, 16, 8);
+  g.fillStyle(0xe0a32a);
+  g.fillTriangle(16, 10, 14, 17, 18, 17);
+  g.fillRect(15.6, 17, 0.8, 6);
+  g.fillStyle(0xcfe3d8);
+  g.fillCircle(16, 16, 2.5);
+}
+
+function drawBook(g) {
+  g.clear();
+  g.fillStyle(0x2e8b57);
+  g.fillRoundedRect(7, 8, 18, 17, 2);
+  g.lineStyle(1, 0x1f5c3b, 1);
+  g.strokeRoundedRect(7, 8, 18, 17, 2);
+  g.fillStyle(0xf7f1e3);
+  g.fillRect(15, 8, 2, 17);
+  g.fillStyle(0x7cc98a);
+  g.fillRect(10, 12, 4, 2);
+  g.fillRect(10, 16, 4, 2);
+  g.fillRect(19, 12, 4, 2);
+  g.fillRect(19, 16, 4, 2);
+}
+
+function drawWaterBucket(g) {
+  g.clear();
+  g.lineStyle(2, 0x8a5a2b, 1);
+  g.strokeRect(10, 16, 12, 10);
+  g.fillStyle(0x4aa8e8, 0.95);
+  g.fillRoundedRect(12, 13, 8, 4, 2);
+  g.fillStyle(0x2f7fb5, 0.6);
+  g.fillRect(12, 17, 8, 8);
+  g.lineStyle(2, 0xc86b2e, 1);
+  g.beginPath();
+  g.arc(22, 12, 6, -1.35, 0.5);
+  g.strokePath();
+}
+
+
+function drawKit(g) {
+  g.clear();
+  g.fillStyle(0xf2d53f);
+  g.fillRoundedRect(9, 11, 14, 11, 2);
+  g.fillStyle(0xc9a22c);
+  g.fillRect(9, 11, 14, 2);
+  // paw print
+  g.fillStyle(0x4a3512);
+  g.fillEllipse(16, 17, 4, 3);
+  g.fillCircle(14, 15, 1.2);
+  g.fillCircle(18, 15, 1.2);
+  g.fillCircle(16, 14, 1.2);
+}
+
+// ---------------------------------------------------------------------
+// Interactable props
+// ---------------------------------------------------------------------
+function drawDrill(g) {
+  g.clear();
+  g.fillStyle(0x6b6f76);
+  g.fillRoundedRect(8, 20, 16, 7, 2);
+  g.fillStyle(0x4a4d52);
+  g.fillRect(11, 12, 10, 9);
+  g.fillStyle(0xcfd6dd);
+  g.fillTriangle(14, 12, 10, 5, 18, 5);
+  g.fillStyle(0x8fb5c9);
+  g.fillRect(13, 5, 6, 2);
+  g.fillStyle(0xf2d53f);
+  g.fillCircle(16, 23, 1.5);
+  g.fillCircle(22, 23, 1.5);
+  g.fillStyle(0xd94f4f, 0.8);
+  g.fillTriangle(16, 16, 13, 9, 19, 9);
+}
+
+function drawPolluted(g) {
+  // murky pollution pool marker
+  g.clear();
+  g.fillStyle(0x4d6b3a, 0.75);
+  g.fillEllipse(16, 20, 20, 12);
+  g.fillStyle(0x7fb03a, 0.7);
+  g.fillEllipse(13, 18, 9, 5);
+  g.fillStyle(0x8fae3f, 0.9);
+  g.fillCircle(12, 22, 2);
+  g.fillCircle(20, 20, 2);
+  g.fillStyle(0xdfe89a, 0.9);
+  g.fillCircle(17, 24, 1.5);
+}
+
+// ---------------------------------------------------------------------
+// Interactable props (Prompt 8: signs, recycle bins, chests)
+// ---------------------------------------------------------------------
+function drawSign(g) {
+  g.clear();
+  g.fillStyle(0x6b3f1d);
+  g.fillRect(15, 11, 3, 17); // post
+  g.fillStyle(0x8a5a2b);
+  g.fillRoundedRect(5, 4, 22, 12, 2); // board
+  g.fillStyle(0xf7f1e3, 0.95);
+  g.fillRoundedRect(8, 7, 16, 6, 1);
+  g.fillStyle(0x3d8a52);
+  g.fillTriangle(13, 10, 16, 6, 19, 10);
+  g.fillStyle(0x2e8b57);
+  g.fillRect(16, 9, 2, 3);
+}
+
+function drawBin(g) {
+  g.clear();
+  g.fillStyle(0x2f7fb5);
+  g.fillRoundedRect(9, 10, 14, 18, 3);
+  g.fillStyle(0x1b4f73);
+  g.fillRect(9, 10, 14, 4); // lid
+  g.fillStyle(0x9fd4f0, 0.5);
+  g.fillRect(9, 14, 14, 2);
+  g.fillStyle(0x7cc98a);
+  g.fillTriangle(16, 16, 12, 24, 20, 24);
+  g.fillTriangle(16, 23, 12, 20, 12, 26);
+  g.fillTriangle(16, 23, 20, 20, 20, 26);
+  g.fillStyle(0x2e8b57);
+  g.fillCircle(16, 23, 1.5);
+}
+
+function drawChest(g, open) {
+  g.clear();
+  g.fillStyle(0x6b3f1d);
+  g.fillRoundedRect(6, 18, 20, 10, 2); // body
+  g.fillStyle(0xf2d53f);
+  g.fillRect(15, 20, 2, 3); // lock
+  g.fillStyle(0x8a5a2b);
+  if (open) {
+    // Lid tilted up + glowing reward inside.
+    g.fillRoundedRect(6, 8, 20, 7, 2);
+    g.fillStyle(0x2e8b57, 0.95);
+    g.fillCircle(16, 17, 4.5);
+    g.fillStyle(0xf2d53f, 0.95);
+    g.fillCircle(16, 17, 2.2);
+    g.fillStyle(0xffffff, 0.9);
+    g.fillCircle(15, 16, 1);
+  } else {
+    g.fillRoundedRect(6, 14, 20, 7, 2);
+    g.fillStyle(0x9c7a46, 0.6);
+    g.fillRect(7, 15, 18, 1.5);
+  }
+}
+
+function drawInteractIcon(g) {
+  g.clear();
+  g.fillStyle(0xf2d53f, 0.95);
+  g.fillCircle(16, 13, 11);
+  g.fillTriangle(12, 23, 20, 23, 16, 30);
+  g.fillStyle(0x15302a);
+  g.fillCircle(16, 10, 4);
+  g.fillRect(15, 14, 2, 6);
+}
+
+// ---------------------------------------------------------------------
+// Decor
+// ---------------------------------------------------------------------
+function drawRock(g) {
+  g.clear();
+  g.fillStyle(0x9aa0a8);
+  g.fillEllipse(16, 21, 16, 10);
+  g.fillStyle(0xb9c0c9);
+  g.fillEllipse(14, 18, 9, 5);
+  g.fillStyle(0x8d8d92);
+  g.fillEllipse(19, 24, 5, 3);
+}
+
+function drawBush(g) {
+  g.clear();
+  g.fillStyle(0x3d8a52);
+  g.fillCircle(12, 20, 7);
+  g.fillCircle(20, 20, 7);
+  g.fillCircle(16, 16, 7);
+  g.fillStyle(0x5aa86a);
+  g.fillCircle(14, 17, 3);
+  g.fillCircle(19, 19, 3);
+}
+
+function drawFlower(g, color) {
+  g.clear();
+  g.fillStyle(0x3d8a52);
+  g.fillRect(15, 18, 2, 8);
+  const petals = color;
+  g.fillStyle(petals);
+  g.fillCircle(16, 14, 3);
+  g.fillCircle(16, 14 - 5, 2.2);
+  g.fillCircle(16 + 4.5, 14 - 1.5, 2.2);
+  g.fillCircle(16 - 4.5, 14 - 1.5, 2.2);
+  g.fillStyle(0xf2d53f);
+  g.fillCircle(16, 14, 1.8);
+}
+
+function drawReeds(g) {
+  g.clear();
+  g.fillStyle(0x2f5a1e);
+  g.fillRect(10, 10, 2, 18);
+  g.fillRect(16, 8, 2, 20);
+  g.fillRect(22, 12, 2, 16);
+  g.fillStyle(0x4c7a2c);
+  g.fillEllipse(11, 9, 5, 2.5);
+  g.fillEllipse(17, 7, 5, 2.5);
+  g.fillEllipse(23, 11, 5, 2.5);
+}
+
+function drawGrassClump(g) {
+  g.clear();
+  g.fillStyle(0x6b8e23);
+  for (let i = 0; i < 6; i++) {
+    const x = 8 + i * 3;
+    g.fillRect(x, 20, 2, 10);
+    g.fillTriangle(x - 1, 20, x + 1, 16, x + 2, 20);
+  }
+}
+
+function drawMushroom(g) {
+  g.clear();
+  g.fillStyle(0xf7f1e3);
+  g.fillRect(15, 20, 3, 7);
+  g.fillStyle(0xd94f4f);
+  g.fillEllipse(16, 19, 10, 6);
+  g.fillStyle(0xf7f1e3, 0.9);
+  g.fillCircle(12, 18, 1.5);
+  g.fillCircle(18, 21, 1.2);
+}
+
+function drawShell(g) {
+  g.clear();
+  g.fillStyle(0xf2d5c9);
+  g.fillEllipse(16, 20, 10, 8);
+  g.fillStyle(0xe0b49f);
+  g.fillRect(16, 13, 1.5, 14);
+  g.fillTriangle(16, 20, 10, 15, 16, 12);
+  g.fillTriangle(16, 20, 22, 15, 16, 12);
+}
+
+function drawStarfish(g) {
+  g.clear();
+  g.fillStyle(0xf4a261);
+  g.fillTriangle(16, 6, 12, 17, 20, 17);
+  g.fillTriangle(16, 17, 8, 13, 11, 21);
+  g.fillTriangle(16, 17, 22, 14, 20, 22);
+  g.fillTriangle(9, 22, 15, 19, 14, 25);
+  g.fillTriangle(23, 22, 17, 19, 18, 25);
+  g.fillStyle(0xd97b2e);
+  g.fillCircle(16, 16, 1.5);
+}
+
+// ---------------------------------------------------------------------
+// NPCs
+// ---------------------------------------------------------------------
+function drawNpc(g, { hat, hatColor, shirt, hair, hairColor, face, accessory }) {
+  const cx = 16;
+  g.clear();
+  g.fillStyle(0x000000, 0.15);
+  g.fillEllipse(cx, 30, 18, 5);
+  g.fillStyle(0x3a3a3a);
+  g.fillRect(cx - 5, 21, 4, 9);
+  g.fillRect(cx + 1, 21, 4, 9);
+  g.fillStyle(shirt);
+  g.fillRoundedRect(cx - 6, 12, 12, 10, 3);
+  g.fillStyle(shirt, 0.85);
+  g.fillRect(cx - 8, 14, 3, 6);
+  g.fillRect(cx + 5, 14, 3, 6);
+  g.fillStyle(face);
+  g.fillCircle(cx, 8, 6);
+  // hair around back of head
+  g.fillStyle(hairColor);
+  g.fillRect(cx - 7, 4, 14, 2);
+  // hat
+  g.fillStyle(hatColor);
+  if (hat === "flat") {
+    g.fillRect(cx - 6, 3, 12, 4);
+    g.fillRoundedRect(cx - 7, 5, 3, 3, 1);
+  } else if (hat === "captain") {
+    g.fillRect(cx - 7, 3, 14, 3);
+    g.fillRect(cx - 4, 5, 8, 2);
+    g.fillStyle(0xffffff);
+    g.fillCircle(cx, 4, 1.2);
+  } else if (hat === "cowboy") {
+    g.fillRect(cx - 8, 3, 16, 3);
+    g.fillRect(cx - 6, 5, 12, 4);
+    g.fillStyle(0x8a5a2b);
+    g.fillRect(cx - 6, 6, 12, 1);
+  }
+  // face details
+  g.fillStyle(0x1b1b1b);
+  g.fillRect(cx - 4, 9, 2, 2);
+  g.fillRect(cx + 2, 9, 2, 2);
+  if (accessory === "glasses") {
+    g.fillStyle(0x2f7fb5, 0.5);
+    g.fillRect(cx - 5, 8, 4, 3);
+    g.fillRect(cx + 1, 8, 4, 3);
+    g.fillStyle(0x1b1b1b);
+    g.fillRect(cx - 1, 9, 2, 1);
+  }
+  if (hat === "cowboy") {
+    g.fillStyle(0x1b1b1b);
+    g.fillRect(cx - 6, 8, 3, 1.5);
+    g.fillRect(cx + 3, 8, 3, 1.5);
+  }
+}
+
+function drawWiseTree(g) {
+  g.clear();
+  g.fillStyle(0x6b3f1d);
+  g.fillRect(14, 14, 4, 14);
+  g.fillStyle(0x2e8b57);
+  g.fillCircle(16, 8, 9);
+  g.fillStyle(0x4fae6d);
+  g.fillCircle(12, 5, 4);
+  g.fillCircle(21, 7, 3);
+  g.fillStyle(0x8a5a2b);
+  g.fillCircle(16, 18, 5);
+  g.fillStyle(0xf7f1e3);
+  g.fillCircle(14, 17, 1.5);
+  g.fillCircle(19, 17, 1.5);
+  g.fillStyle(0x1b1b1b);
+  g.fillCircle(14, 17.5, 0.9);
+  g.fillCircle(19, 17.5, 0.9);
+  g.fillStyle(0x5a7d1e);
+  g.fillTriangle(13, 20, 16, 23, 19, 20);
+  g.fillRect(14, 20, 4, 1.5);
+}
+
+// ---------------------------------------------------------------------
+// Character portraits (bust close-ups for the story dialogue)
+// ---------------------------------------------------------------------
+function drawPortraitRanger(g, talk) {
+  g.clear();
+  // shoulders + shirt
+  g.fillStyle(0x3a8c3f);
+  g.fillRoundedRect(24, 84, 80, 44, 18);
+  g.fillStyle(0x2c6b2e);
+  g.fillRect(28, 98, 72, 4);
+  // Eco Ranger chest badge
+  g.fillStyle(0xf2d53f);
+  g.fillCircle(64, 104, 8);
+  g.fillStyle(0x2e8b57);
+  g.fillCircle(64, 104, 6);
+  g.fillStyle(0x7cc98a);
+  g.fillTriangle(64, 99, 60, 107, 68, 107);
+  // neck
+  g.fillStyle(0xe8b58a);
+  g.fillRect(58, 60, 12, 12);
+  // head
+  g.fillStyle(0xf2c894);
+  g.fillEllipse(64, 46, 40, 46);
+  // ears
+  g.fillStyle(0xf2c894);
+  g.fillCircle(44, 50, 7);
+  g.fillCircle(84, 50, 7);
+  // hair
+  g.fillStyle(0x5a3a1e);
+  g.fillRoundedRect(41, 27, 46, 18, 8);
+  g.fillRect(39, 30, 10, 16);
+  g.fillRect(79, 30, 10, 16);
+  // cap
+  g.fillStyle(0xd94f4f);
+  g.fillRoundedRect(37, 17, 54, 15, 6);
+  g.fillStyle(0xb83a3a);
+  g.fillRect(37, 17, 54, 4);
+  // cap badge
+  g.fillStyle(0xf2d53f);
+  g.fillCircle(64, 25, 5);
+  g.fillStyle(0x2e8b57);
+  g.fillCircle(64, 25, 3);
+  // eyebrows
+  g.fillStyle(0x5a3a1e);
+  g.fillRect(50, 43, 8, 3);
+  g.fillRect(70, 43, 8, 3);
+  // eyes
+  g.fillStyle(0x1b1b1b);
+  g.fillCircle(53, 51, 3.2);
+  g.fillCircle(75, 51, 3.2);
+  g.fillStyle(0xffffff);
+  g.fillCircle(54, 50, 1.2);
+  g.fillCircle(76, 50, 1.2);
+  // cheeks
+  g.fillStyle(0xd94f4f, 0.35);
+  g.fillCircle(47, 59, 4);
+  g.fillCircle(81, 59, 4);
+  // mouth
+  g.fillStyle(0x8a2b2b);
+  if (talk) {
+    g.fillEllipse(64, 64, 9, 7);
+    g.fillStyle(0xf7b3b3, 0.8);
+    g.fillEllipse(64, 66, 5, 3);
+  } else {
+    g.fillRect(60, 62, 8, 2.5);
+  }
+}
+
+function drawPortraitEarth(g, talk) {
+  g.clear();
+  // warm halo
+  g.fillStyle(0xf2d53f, 0.2);
+  g.fillCircle(64, 52, 58);
+  g.fillStyle(0xf2d53f, 0.13);
+  g.fillCircle(64, 52, 50);
+  // flowing green hair
+  g.fillStyle(0x2e8b57);
+  g.fillCircle(36, 62, 22);
+  g.fillCircle(92, 62, 22);
+  g.fillEllipse(34, 44, 26, 32);
+  g.fillEllipse(94, 44, 26, 32);
+  // shoulders
+  g.fillStyle(0x1d6b47);
+  g.fillRoundedRect(20, 84, 88, 44, 20);
+  g.fillStyle(0x4fae6d);
+  g.fillEllipse(64, 88, 62, 18);
+  g.fillStyle(0x6fae3f, 0.8);
+  g.fillCircle(44, 96, 4);
+  g.fillCircle(80, 98, 4);
+  // neck
+  g.fillStyle(0xf2c894);
+  g.fillRect(57, 60, 14, 12);
+  // head
+  g.fillStyle(0xf2c894);
+  g.fillEllipse(64, 44, 44, 48);
+  // vine crown
+  g.fillStyle(0x2e8b57);
+  g.fillEllipse(64, 20, 42, 15);
+  g.fillStyle(0x4fae6d);
+  g.fillCircle(46, 18, 6);
+  g.fillCircle(64, 14, 7);
+  g.fillCircle(82, 18, 6);
+  g.fillStyle(0x6fae3f);
+  g.fillCircle(52, 24, 4);
+  g.fillCircle(76, 24, 4);
+  g.fillStyle(0xff9fd0, 0.95);
+  g.fillCircle(58, 14, 2);
+  g.fillCircle(70, 14, 2);
+  // gentle closed eyes
+  g.fillStyle(0x3f6d27);
+  g.fillRect(50, 49, 9, 3);
+  g.fillRect(69, 49, 9, 3);
+  g.fillStyle(0xf7f1e3, 0.9);
+  g.fillCircle(53, 49, 1.4);
+  g.fillCircle(75, 49, 1.4);
+  // cheeks
+  g.fillStyle(0x6fae3f, 0.3);
+  g.fillCircle(48, 59, 4);
+  g.fillCircle(80, 59, 4);
+  // mouth
+  g.fillStyle(0x5a2b2b);
+  if (talk) {
+    g.fillEllipse(64, 65, 10, 7);
+    g.fillStyle(0xf7b3b3, 0.8);
+    g.fillEllipse(64, 67, 5, 3);
+  } else {
+    g.fillRect(60, 63, 8, 2.5);
+  }
+  // sparkles
+  g.fillStyle(0xffffff, 0.8);
+  g.fillCircle(28, 32, 2);
+  g.fillCircle(100, 42, 2);
+  g.fillCircle(22, 74, 1.5);
+  g.fillCircle(104, 74, 1.5);
+}
+
+// ---------------------------------------------------------------------
+// UI icons / misc
+// ---------------------------------------------------------------------
+function drawSparkle(g) {
+  g.clear();
+  g.fillStyle(0xffffff, 1);
+  g.fillTriangle(16, 3, 13, 13, 19, 13);
+  g.fillTriangle(16, 29, 13, 19, 19, 19);
+  g.fillTriangle(3, 16, 13, 13, 13, 19);
+  g.fillTriangle(29, 16, 19, 13, 19, 19);
+  g.fillCircle(16, 16, 3);
+}
+
+function drawHeart(g) {
+  g.clear();
+  g.fillStyle(0xd94f4f);
+  g.fillCircle(11, 12, 5);
+  g.fillCircle(21, 12, 5);
+  g.fillTriangle(7, 14, 25, 14, 16, 27);
+}
+
+function drawBolt(g) {
+  g.clear();
+  g.fillStyle(0xf2d53f);
+  g.fillTriangle(18, 4, 9, 18, 15, 18);
+  g.fillTriangle(14, 14, 14, 20, 8, 20);
+  g.fillTriangle(14, 16, 23, 14, 16, 27);
+}
+
+function drawStar(g) {
+  g.clear();
+  g.fillStyle(0xf4a261);
+  const pts = 10;
+  const outer = 13;
+  const inner = 6;
+  const cx = 16, cy = 16;
+  g.beginPath();
+  for (let i = 0; i < pts; i++) {
+    const r = i % 2 === 0 ? outer : inner;
+    const a = (Math.PI / pts) * i - Math.PI / 2;
+    const x = cx + Math.cos(a) * r;
+    const y = cy + Math.sin(a) * r;
+    if (i === 0) g.moveTo(x, y);
+    else g.lineTo(x, y);
+  }
+  g.closePath();
+  g.fillPath();
+}
+
+function drawBadge(g) {
+  g.clear();
+  g.fillStyle(0xf2d53f);
+  g.fillCircle(16, 16, 12);
+  g.fillStyle(0xd9b72e);
+  g.fillCircle(16, 16, 10);
+  g.fillStyle(0x2e8b57);
+  g.fillCircle(16, 16, 7);
+  g.fillStyle(0x7cc98a);
+  g.fillTriangle(16, 9, 12, 20, 20, 20);
+  g.fillRect(15, 16, 2, 8);
+  g.fillStyle(0xf7f1e3);
+  g.fillRect(15, 14, 2, 3);
+}
+
+function drawGlow(g) {
+  g.clear();
+  const cols = [
+    [0xffffff, 0.16],
+    [0xffffff, 0.12],
+    [0xffffff, 0.08],
+  ];
+  cols.forEach((c, i) => {
+    g.fillStyle(c[0], c[1]);
+    g.fillCircle(16, 16, 12 - i * 3.5);
+  });
+}
+
+// ---------------------------------------------------------------------
+// Particles
+// ---------------------------------------------------------------------
+function drawLeafParticle(g) {
+  g.clear();
+  g.fillStyle(0x4fae6d, 0.95);
+  g.fillEllipse(6, 6, 6, 3);
+  g.fillStyle(0x7cc98a, 0.8);
+  g.fillEllipse(6, 6, 3, 1.5);
+}
+
+function drawPetalParticle(g) {
+  g.clear();
+  g.fillStyle(0xffc2d1, 0.95);
+  g.fillEllipse(6, 6, 5, 3);
+  g.fillStyle(0xff9fd0, 0.8);
+  g.fillEllipse(6, 6, 2.5, 1.5);
+}
+
+function drawSnowParticle(g) {
+  g.clear();
+  g.fillStyle(0xffffff, 0.95);
+  g.fillCircle(6, 6, 2.5);
+}
+
+function drawRainParticle(g) {
+  g.clear();
+  g.fillStyle(0x9fd4f0, 0.85);
+  g.fillRect(5, 2, 2, 9);
+}
+
+function drawBubbleParticle(g) {
+  g.clear();
+  g.fillStyle(0xffffff, 0.75);
+  g.fillCircle(6, 6, 3);
+  g.fillStyle(0xbfe0f2, 0.9);
+  g.fillCircle(5, 5, 1);
+}
+
+function drawConfetti(g, color) {
+  g.clear();
+  g.fillStyle(color, 1);
+  g.fillRect(3, 3, 6, 4);
+  g.fillRect(3, 8, 4, 5);
+}
+
+// ---------------------------------------------------------------------
+// Ground tiles (one draw function per theme per index)
+// ---------------------------------------------------------------------
+function tileBase(g, color, color2) {
+  g.fillStyle(color);
+  g.fillRect(0, 0, 32, 32);
+  g.fillStyle(color2, 0.5);
+  g.fillRect(6, 9, 3, 2);
+  g.fillRect(20, 4, 2, 2);
+  g.fillRect(13, 22, 4, 2);
+  g.fillRect(27, 18, 2, 3);
+}
+
+function tileWater(g, color, color2) {
+  g.fillStyle(color);
+  g.fillRect(0, 0, 32, 32);
+  g.fillStyle(color2, 0.6);
+  g.fillEllipse(10, 10, 12, 3);
+  g.fillEllipse(22, 20, 14, 3);
+  g.fillEllipse(8, 27, 9, 2);
+}
+
+function tileBank(g, soil, rim) {
+  g.fillStyle(soil);
+  g.fillRect(0, 18, 32, 14);
+  g.fillStyle(rim);
+  g.fillRect(0, 18, 32, 3);
+  // few pebbles
+  g.fillStyle(0xffffff, 0.25);
+  g.fillCircle(8, 24, 1.5);
+  g.fillCircle(22, 27, 1.5);
+}
+
+function tilePath(g, soil, soil2) {
+  g.fillStyle(soil);
+  g.fillRect(0, 0, 32, 32);
+  g.fillStyle(soil2, 0.5);
+  g.fillEllipse(8, 8, 6, 2);
+  g.fillEllipse(20, 20, 8, 2);
+  g.fillEllipse(14, 28, 5, 2);
+}
+
+function tileSolid(g, color1, color2) {
+  g.fillStyle(color1);
+  g.fillRect(0, 0, 32, 32);
+  g.fillStyle(color2, 0.9);
+  g.fillCircle(8, 20, 7);
+  g.fillCircle(22, 18, 8);
+  g.fillCircle(16, 12, 7);
+}
+
+const THEMES = {
+  forest: {
+    tiles: [
+      (g) => tileBase(g, 0x4f9e5c, 0x3d7d49),
+      (g) => tileBase(g, 0x57a864, 0x3d7d49),
+      (g) => tileWater(g, 0x3f9fd0, 0x7fd0ec),
+      (g) => tileBank(g, 0x9c7a46, 0xb99a63),
+      (g) => tilePath(g, 0x9c7a46, 0x7d5e34),
+      (g) => tileSolid(g, 0x2e6b3a, 0x3d8a52),
+      (g) => { tileBase(g, 0x57a864, 0x3d7d49); g.fillStyle(0xf4a261); g.fillCircle(8, 20, 2); g.fillStyle(0xf2d53f); g.fillCircle(22, 12, 2); g.fillStyle(0xd94f4f); g.fillCircle(18, 26, 2); },
+    ],
+  },
+  ocean: {
+    tiles: [
+      (g) => tileBase(g, 0xe7d7a1, 0xd4c287),
+      (g) => tileBase(g, 0xedddaa, 0xd4c287),
+      (g) => tileWater(g, 0x2f9ed6, 0x8fd8f0),
+      (g) => tileBank(g, 0xcbb77e, 0xddc996),
+      (g) => tilePath(g, 0xcdb27c, 0xb2945f),
+      (g) => tileSolid(g, 0x9aa0a8, 0xb9c0c9),
+      (g) => { tileBase(g, 0xedddaa, 0xd4c287); g.fillStyle(0xf4a261); g.fillTriangle(16, 8, 12, 19, 20, 19); g.fillStyle(0xd97b2e); g.fillCircle(16, 16, 1.5); },
+    ],
+  },
+  grassland: {
+    tiles: [
+      (g) => tileBase(g, 0xa8c763, 0x8cab48),
+      (g) => tileBase(g, 0xb2d16c, 0x8cab48),
+      (g) => tileWater(g, 0x58a8c9, 0xa8dcf0),
+      (g) => tileBank(g, 0xa58a4a, 0xbfa45e),
+      (g) => tilePath(g, 0xb09552, 0x8f7438),
+      (g) => tileSolid(g, 0x8d8d92, 0xaaaab0),
+      (g) => { tileBase(g, 0xb2d16c, 0x8cab48); g.fillStyle(0xffffff); g.fillCircle(10, 18, 2); g.fillStyle(0xf2d53f); g.fillCircle(10, 18, 1); g.fillStyle(0xffffff); g.fillCircle(22, 12, 2); g.fillStyle(0xf2d53f); g.fillCircle(22, 12, 1); },
+    ],
+  },
+  wetland: {
+    tiles: [
+      (g) => tileBase(g, 0x8a9a55, 0x6f7f42),
+      (g) => tileBase(g, 0x96a85e, 0x6f7f42),
+      (g) => tileWater(g, 0x4a8f9c, 0x8cc9d4),
+      (g) => tileBank(g, 0x7a6744, 0x96815a),
+      (g) => tilePath(g, 0x8a7a4c, 0x6f6038),
+      (g) => tileSolid(g, 0x3f6d27, 0x4c7a2c),
+      (g) => { tileBase(g, 0x96a85e, 0x6f7f42); g.fillStyle(0x3f7d3a); g.fillEllipse(16, 20, 12, 5); g.fillStyle(0xff9fd0); g.fillCircle(16, 18, 2); },
+    ],
+  },
+  mountain: {
+    tiles: [
+      (g) => tileBase(g, 0x9aa5a0, 0x828d88),
+      (g) => tileBase(g, 0xa6b1ac, 0x828d88),
+      (g) => tileWater(g, 0x6fb0d4, 0xc8e6f5),
+      (g) => tileBank(g, 0x8d8d92, 0xa8a8ae),
+      (g) => tilePath(g, 0x7f8387, 0x666b70),
+      (g) => tileSolid(g, 0x70747a, 0x8d9196),
+      (g) => { tileBase(g, 0xa6b1ac, 0x828d88); g.fillStyle(0xffffff, 0.8); g.fillCircle(8, 12, 3); g.fillCircle(20, 24, 3); g.fillStyle(0xd94f4f); g.fillCircle(14, 20, 1.5); },
+    ],
+  },
+};
+
+// ---------------------------------------------------------------------
+// Public API
+// ---------------------------------------------------------------------
+export default class TextureFactory {
+  /**
+   * Generate every texture used by the game.
+   * Call once from the Boot scene before starting the menu.
+   */
+  static generateAll(scene) {
+    // ----- Tilesets ----------------------------------------------------
+    for (const [theme, conf] of Object.entries(THEMES)) {
+      tileset(scene, `tiles_${theme}`, conf.tiles);
+    }
+
+    // ----- Player ------------------------------------------------------
+    for (let f = 0; f < 4; f++) {
+      tex(scene, `player_${f}`, 32, 32, (g) => drawPlayer(g, f));
+    }
+    // Idle frame variant: the standing pose shifted 1px down for a subtle bob.
+    tex(scene, "player_idle_1", 32, 32, (g) => {
+      g.translateCanvas(0, 1);
+      drawPlayer(g, 0);
+    });
+
+    // ----- Enemies / hazards ------------------------------------------
+    for (let f = 0; f < 2; f++) {
+      tex(scene, `logger_${f}`, 32, 32, (g) => drawLogger(g, f === 1));
+      tex(scene, `miner_${f}`, 32, 32, (g) => drawMiner(g, f === 1));
+    }
+    tex(scene, "cloud", 32, 32, drawCloud);
+    tex(scene, "oilspill", 32, 32, drawOil);
+    tex(scene, "plasticheap", 32, 32, drawPlasticHeap);
+    for (let f = 0; f < 3; f++) tex(scene, `fire_${f}`, 32, 32, (g) => drawFire(g, f));
+    tex(scene, "toxic", 32, 32, drawToxic);
+    tex(scene, "vine_enemy", 32, 32, drawVine);
+    tex(scene, "invasive", 32, 32, drawInvasive);
+    // Icon aliases used by HUD / achievements
+    tex(scene, "vine", 32, 32, drawVine);
+    tex(scene, "grass", 32, 32, (g) => drawNativeGrass(g, true));
+    tex(scene, "sapling", 32, 32, (g) => {
+      g.clear();
+      g.fillStyle(0x6b3f1d);
+      g.fillRect(15, 18, 2, 9);
+      g.fillStyle(0x4fae6d);
+      g.fillEllipse(13, 16, 8, 5);
+      g.fillEllipse(19, 16, 8, 5);
+      g.fillEllipse(16, 13, 7, 5);
+    });
+    tex(scene, "quiz", 32, 32, (g) => {
+      g.clear();
+      g.fillStyle(0x2f7fb5);
+      g.fillRoundedRect(9, 6, 14, 20, 2);
+      g.fillStyle(0xf7f1e3);
+      g.fillRect(11, 8, 10, 3);
+      g.fillRect(11, 13, 10, 2);
+      g.fillRect(11, 17, 10, 2);
+      g.fillStyle(0xf2d53f);
+      g.fillCircle(16, 21, 1.5);
+    });
+
+    // ----- Animals -----------------------------------------------------
+    const animals = { fox: drawFox, turtle: drawTurtle, deer: drawDeer, bird: drawBird, lynx: drawLynx };
+    for (const [name, fn] of Object.entries(animals)) {
+      for (let f = 0; f < 2; f++) tex(scene, `${name}_${f}`, 32, 32, (g) => fn(g, f));
+    }
+
+    // ----- Cages -------------------------------------------------------
+    const cageAnimals = {
+      cage_fox: (g) => drawCageAnimal(g, (gg) => { drawFox(gg, 0); }),
+      cage_turtle: (g) => drawCageAnimal(g, (gg) => { drawTurtle(gg, 0); }),
+      cage_deer: (g) => drawCageAnimal(g, (gg) => { drawDeer(gg, 0); }),
+      cage_bird: (g) => drawCageAnimal(g, (gg) => { drawBird(gg, 0); }),
+      cage_lynx: (g) => drawCageAnimal(g, (gg) => { drawLynx(gg, 0); }),
+    };
+    for (const [name, fn] of Object.entries(cageAnimals)) {
+      tex(scene, name, 32, 32, fn);
+    }
+
+    // ----- Plants ------------------------------------------------------
+    tex(scene, "sprout", 32, 32, (g) => drawSprout(g, 0x6fae3f));
+    tex(scene, "tree", 32, 32, (g) => drawTree(g, false));
+    tex(scene, "tree_tall", 32, 32, (g) => drawTree(g, true));
+    tex(scene, "pine", 32, 32, drawPine);
+    tex(scene, "coral", 32, 32, (g) => drawCoral(g, true));
+    tex(scene, "coral_sprout", 32, 32, (g) => drawCoral(g, false));
+    tex(scene, "grass_plant", 32, 32, (g) => drawNativeGrass(g, true));
+    tex(scene, "grass_sprout", 32, 32, (g) => drawNativeGrass(g, false));
+    tex(scene, "lily", 32, 32, (g) => drawLily(g, true));
+    tex(scene, "lily_sprout", 32, 32, (g) => drawLily(g, false));
+    tex(scene, "cattail", 32, 32, drawCattail);
+    tex(scene, "drill", 32, 32, drawDrill);
+    tex(scene, "polluted", 32, 32, drawPolluted);
+
+    // ----- Collectibles ------------------------------------------------
+    tex(scene, "plastic", 32, 32, drawPlasticBottle);
+    tex(scene, "bag", 32, 32, drawPlasticBag);
+    tex(scene, "ring", 32, 32, drawRing);
+    tex(scene, "glass", 32, 32, drawGlassBottle);
+    tex(scene, "paper", 32, 32, drawPaper);
+    tex(scene, "metal", 32, 32, drawMetalCan);
+    tex(scene, "seed", 32, 32, drawSeed);
+    tex(scene, "droplet", 32, 32, drawDroplet);
+    tex(scene, "firstaid", 32, 32, drawFirstAid);
+    tex(scene, "kit", 32, 32, drawKit);
+    tex(scene, "eco_coin", 32, 32, drawCoin);
+    tex(scene, "eco_book", 32, 32, drawBook);
+    tex(scene, "water_bucket", 32, 32, drawWaterBucket);
+
+    // ----- Interactable props (Prompt 8) --------------------------------
+    tex(scene, "sign", 32, 32, drawSign);
+    tex(scene, "bin", 32, 32, drawBin);
+    tex(scene, "chest", 32, 32, (g) => drawChest(g, false));
+    tex(scene, "chest_open", 32, 32, (g) => drawChest(g, true));
+    tex(scene, "interact_icon", 32, 32, drawInteractIcon);
+
+    // ----- Decor -------------------------------------------------------
+    tex(scene, "rock", 32, 32, drawRock);
+    tex(scene, "bush", 32, 32, drawBush);
+    tex(scene, "flower1", 32, 32, (g) => drawFlower(g, 0xd94f4f));
+    tex(scene, "flower2", 32, 32, (g) => drawFlower(g, 0xf2d53f));
+    tex(scene, "reeds", 32, 32, drawReeds);
+    tex(scene, "grass_clump", 32, 32, drawGrassClump);
+    tex(scene, "mushroom", 32, 32, drawMushroom);
+    tex(scene, "shell", 32, 32, drawShell);
+    tex(scene, "starfish", 32, 32, drawStarfish);
+
+    // ----- NPCs --------------------------------------------------------
+    tex(scene, "npc_rosa", 32, 32, (g) => drawNpc(g, { hat: "flat", hatColor: 0x2e8b57, shirt: 0x3a8c3f, hair: 0x5a3a1e, hairColor: 0x5a3a1e, face: 0xf2c894 }));
+    tex(scene, "npc_coral", 32, 32, (g) => drawNpc(g, { hat: "captain", hatColor: 0x2f7fb5, shirt: 0x2f7fb5, hair: 0x2b2b2b, hairColor: 0x2b2b2b, face: 0xf2c894, accessory: "glasses" }));
+    tex(scene, "npc_sam", 32, 32, (g) => drawNpc(g, { hat: "cowboy", hatColor: 0x8a5a2b, shirt: 0xf4a261, hair: 0x2b2b2b, hairColor: 0x2b2b2b, face: 0xe8b58a }));
+    tex(scene, "npc_wren", 32, 32, (g) => { drawBird(g, 0); });
+    tex(scene, "npc_oak", 32, 32, drawWiseTree);
+
+    // ----- Story portraits (2 talk frames each) -------------------------
+    for (const talk of [false, true]) {
+      tex(scene, `portrait_ranger_${talk ? 1 : 0}`, 128, 128, (g) => drawPortraitRanger(g, talk));
+      tex(scene, `portrait_earth_${talk ? 1 : 0}`, 128, 128, (g) => drawPortraitEarth(g, talk));
+    }
+
+    // ----- UI / misc ---------------------------------------------------
+    tex(scene, "sparkle", 32, 32, drawSparkle);
+    tex(scene, "heart", 32, 32, drawHeart);
+    tex(scene, "bolt", 32, 32, drawBolt);
+    tex(scene, "star", 32, 32, drawStar);
+    tex(scene, "badge", 32, 32, drawBadge);
+    tex(scene, "glow", 32, 32, drawGlow);
+    tex(scene, "cloud_deco", 64, 32, (g) => {
+      g.fillStyle(0xffffff, 0.85);
+      g.fillCircle(20, 20, 10);
+      g.fillCircle(36, 16, 13);
+      g.fillCircle(52, 20, 9);
+      g.fillRect(18, 20, 36, 10);
+      g.fillStyle(0xdfe8ee, 0.6);
+      g.fillCircle(28, 16, 6);
+      g.fillCircle(44, 14, 6);
+    });
+    tex(scene, "clock", 32, 32, (g) => {
+      g.clear();
+      g.fillStyle(0xf7f1e3);
+      g.fillCircle(16, 16, 12);
+      g.fillStyle(0x15302a);
+      g.fillCircle(16, 16, 9);
+      g.fillStyle(0xf7f1e3);
+      g.fillRect(15, 10, 2, 7);
+      g.fillRect(15, 15, 6, 2);
+    });
+
+    // ----- Particles ---------------------------------------------------
+    tex(scene, "leaf_particle", 12, 12, drawLeafParticle);
+    tex(scene, "petal_particle", 12, 12, drawPetalParticle);
+    tex(scene, "snow_particle", 12, 12, drawSnowParticle);
+    tex(scene, "rain_particle", 12, 12, drawRainParticle);
+    tex(scene, "bubble_particle", 12, 12, drawBubbleParticle);
+    const confettiColors = [0xf2d53f, 0x2e8b57, 0x2f7fb5, 0xd94f4f, 0xf4a261, 0x7cc98a];
+    confettiColors.forEach((c, i) => tex(scene, `confetti_${i}`, 12, 12, (g) => drawConfetti(g, c)));
+
+    // ----- Create animations -------------------------------------------
+    scene.anims.create({
+      key: "walk",
+      frames: [
+        { key: "player_0" },
+        { key: "player_1" },
+        { key: "player_2" },
+        { key: "player_3" },
+      ],
+      frameRate: 9,
+      repeat: -1,
+    });
+
+    // Idle breathing cycle (structure ready for directional idle art later).
+    scene.anims.create({
+      key: "idle",
+      frames: [{ key: "player_0" }, { key: "player_idle_1" }],
+      frameRate: 2,
+      repeat: -1,
+    });
+
+    const animated = {
+      logger: { keys: ["logger_0", "logger_1"], rate: 4 },
+      miner: { keys: ["miner_0", "miner_1"], rate: 4 },
+      fire: { keys: ["fire_0", "fire_1", "fire_2"], rate: 8 },
+      talk_ranger: { keys: ["portrait_ranger_0", "portrait_ranger_1"], rate: 4 },
+      talk_earth: { keys: ["portrait_earth_0", "portrait_earth_1"], rate: 4 },
+    };
+    for (const [name, conf] of Object.entries(animated)) {
+      scene.anims.create({
+        key: name,
+        frames: conf.keys.map((k) => ({ key: k })),
+        frameRate: conf.rate,
+        repeat: -1,
+      });
+    }
+  }
+}
