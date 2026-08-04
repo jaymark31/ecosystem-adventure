@@ -45,6 +45,7 @@ const GameState = {
 
   // ----- Ephemeral run data (not persisted, reset on new run) ---------
   currentLevel: null, // level config of the level being played
+  touch: false, // device capability flag (set by TouchControls at boot)
   ecoPoints: 0, // points earned in the current level
   ecoHealth: 50, // Eco Health 0-100 (levels start at 50%)
   maxEcoHealth: 100,

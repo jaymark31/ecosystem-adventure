@@ -26,6 +26,7 @@ import NotificationManager from "../scripts/NotificationManager.js";
 import { getSignboard, splitIntoLines } from "../scripts/InteractiveContent.js";
 import { ITEMS, TOOL_FOR_ACTION } from "../scripts/Item.js";
 import UI from "../scripts/UI.js";
+import TouchControls from "../scripts/TouchControls.js";
 import {
   DIFFICULTIES,
   mulberry32,
@@ -184,6 +185,9 @@ export default class BaseLevel extends Phaser.Scene {
     // ---- Input ------------------------------------------------------
     this.keys = this.input.keyboard.addKeys("W,A,S,D,UP,LEFT,DOWN,RIGHT,SHIFT,SPACE,ENTER,ESC,F,I,ONE,TWO,THREE,FOUR");
 
+    // ---- Mobile virtual controls ------------------------------------
+    if (TouchControls.isTouchDevice()) TouchControls.show();
+
     // ---- Audio ------------------------------------------------------
     AudioManager.ambience(lvl.ambience);
     AudioManager.music(lvl.music);
@@ -198,6 +202,7 @@ export default class BaseLevel extends Phaser.Scene {
     this.time.delayedCall(0, () => this._saveCheckpoint());
 
     this.events.on("shutdown", () => {
+      TouchControls.hide();
       if (this.hud) this.hud.destroy();
       if (this.missionUI) this.missionUI.destroy();
       if (this.inventoryUI) this.inventoryUI.destroy();
@@ -215,9 +220,10 @@ export default class BaseLevel extends Phaser.Scene {
   // UPDATE
   // ==================================================================
   update(time, delta) {
+    const touch = TouchControls.consumePresses();
     if (this.isPaused) {
       this.player.setVelocity(0, 0);
-      if (!this.levelDone && Phaser.Input.Keyboard.JustDown(this.keys.ESC)) this._togglePause();
+      if (!this.levelDone && (Phaser.Input.Keyboard.JustDown(this.keys.ESC) || touch.pause)) this._togglePause();
       return;
     }
 
@@ -227,7 +233,7 @@ export default class BaseLevel extends Phaser.Scene {
 
     // Blocking dialogue: only the dialogue consumes input while open.
     if (this.dialogue && this.dialogue.isOpen) {
-      if (Phaser.Input.Keyboard.JustDown(this.keys.ENTER) || Phaser.Input.Keyboard.JustDown(this.keys.SPACE)) {
+      if (Phaser.Input.Keyboard.JustDown(this.keys.ENTER) || Phaser.Input.Keyboard.JustDown(this.keys.SPACE) || touch.interact) {
         this.dialogue.advance();
       } else if (Phaser.Input.Keyboard.JustDown(this.keys.ESC)) {
         this.dialogue.close();
@@ -237,7 +243,7 @@ export default class BaseLevel extends Phaser.Scene {
 
     // Inventory modal: I toggles, ESC closes first (else it pauses).
     if (this.inventoryUI) {
-      if (Phaser.Input.Keyboard.JustDown(this.keys.I)) {
+      if (Phaser.Input.Keyboard.JustDown(this.keys.I) || touch.inventory) {
         this.inventoryUI.toggle();
         return;
       }
@@ -249,7 +255,7 @@ export default class BaseLevel extends Phaser.Scene {
     }
 
     // Pause / fullscreen hotkeys
-    if (Phaser.Input.Keyboard.JustDown(this.keys.ESC)) this._togglePause();
+    if (Phaser.Input.Keyboard.JustDown(this.keys.ESC) || touch.pause) this._togglePause();
     if (Phaser.Input.Keyboard.JustDown(this.keys.F)) this.scale.toggleFullscreen();
 
     // ---- Timer ------------------------------------------------------
@@ -261,7 +267,7 @@ export default class BaseLevel extends Phaser.Scene {
     }
 
     // ---- Movement ---------------------------------------------------
-    const input = this._getMoveInput();
+    const input = this._getMoveInput(TouchControls.getHeld());
     const speedScale = this._tileSpeedScale(this.player.x, this.player.y);
     this.player.update(input, speedScale);
 
@@ -276,7 +282,7 @@ export default class BaseLevel extends Phaser.Scene {
     this.enemyGroup.getChildren().forEach((e) => e.update(this.player, delta));
 
     // ---- Interactions & prompts -------------------------------------
-    const spaceJustDown = Phaser.Input.Keyboard.JustDown(this.keys.SPACE);
+    const spaceJustDown = Phaser.Input.Keyboard.JustDown(this.keys.SPACE) || touch.interact;
     this._updateInteractPrompt(spaceJustDown);
     this.ui.updatePrompt(delta);
 
@@ -296,12 +302,12 @@ export default class BaseLevel extends Phaser.Scene {
   // ==================================================================
   // INPUT
   // ==================================================================
-  _getMoveInput() {
+  _getMoveInput(touch = { x: 0, y: 0, run: false }) {
     const k = this.keys;
-    const x = (k.D.isDown ? 1 : 0) - (k.A.isDown ? 1 : 0) + (k.RIGHT.isDown ? 1 : 0) - (k.LEFT.isDown ? 1 : 0);
-    const y = (k.S.isDown ? 1 : 0) - (k.W.isDown ? 1 : 0) + (k.DOWN.isDown ? 1 : 0) - (k.UP.isDown ? 1 : 0);
-    const run = k.SHIFT.isDown && GameState.energy > 1;
-    return { x, y, run };
+    const x = (k.D.isDown ? 1 : 0) - (k.A.isDown ? 1 : 0) + (k.RIGHT.isDown ? 1 : 0) - (k.LEFT.isDown ? 1 : 0) + touch.x;
+    const y = (k.S.isDown ? 1 : 0) - (k.W.isDown ? 1 : 0) + (k.DOWN.isDown ? 1 : 0) - (k.UP.isDown ? 1 : 0) + touch.y;
+    const run = (k.SHIFT.isDown || touch.run) && GameState.energy > 1;
+    return { x: clamp(x, -1, 1), y: clamp(y, -1, 1), run };
   }
 
   // ==================================================================

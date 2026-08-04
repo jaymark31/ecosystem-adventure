@@ -56,6 +56,7 @@ export default class HUDManager {
   _build() {
     const s = this.scene;
     const lvl = GameState.currentLevel;
+    const touch = GameState.touch;
 
     // ---- Top bar ---------------------------------------------------
     this.topBar = s.add.graphics().setScrollFactor(0).setDepth(200);
@@ -95,7 +96,7 @@ export default class HUDManager {
     s.add.image(rightX - 9, 46, "bolt").setScrollFactor(0).setDepth(201).setScale(0.55);
 
     this.toolText = txt(this.w - 12, 9, "", 11, "#cfe3d8", "right");
-    this.invHint = txt(this.w - 12, 40, "Press I — Inventory", 11, "#a8d5ba", "right");
+    this.invHint = txt(this.w - 12, 40, touch ? "🎒 Inventory" : "Press I — Inventory", 11, "#a8d5ba", "right");
 
     this._drawHealthBar(true);
     this._drawEnergyBar(true);
@@ -107,17 +108,20 @@ export default class HUDManager {
       .setScrollFactor(0)
       .setDepth(206)
       .setOrigin(0, 0.5);
-    this.objectiveLayer = s.add.container(12, this.h - 24).setScrollFactor(0).setDepth(206);
+    this.objectiveLayer = s.add.container(12, this.h - (touch ? 148 : 24)).setScrollFactor(0).setDepth(206);
     this.objectiveLayer.add([this.objectiveBg, this.objectiveText]);
     this._updateObjective();
 
     // ---- Bottom-right: timer + pause hint --------------------------
-    this.timerText = txt(this.w - 12, this.h - 34, "15:00", 26, "#ffffff", "right");
-    s.add
-      .text(this.w - 12, this.h - 8, "ESC — Pause", { fontFamily: FONT, fontSize: this.fs(11), color: "#a8d5ba" })
+    // On touch devices the timer moves up and the keyboard hint is hidden
+    // so the on-screen Action/Inventory buttons stay clear of the HUD.
+    this.timerText = txt(this.w - 12, this.h - (touch ? 118 : 34), "15:00", 26, "#ffffff", "right");
+    const pauseHint = s.add
+      .text(this.w - 12, this.h - 8, touch ? "⏸ Pause" : "ESC — Pause", { fontFamily: FONT, fontSize: this.fs(11), color: "#a8d5ba" })
       .setOrigin(1, 0.5)
       .setScrollFactor(0)
       .setDepth(206);
+    if (touch) pauseHint.setVisible(false);
 
     // ---- Combo indicator (hidden until active) ---------------------
     this.comboText = s.add

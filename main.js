@@ -6,6 +6,7 @@
 import { GAME_VERSION, GAME_TITLE } from "./scripts/Utilities.js";
 import SaveManager from "./scripts/SaveManager.js";
 import GameState from "./scripts/GameState.js";
+import TouchControls from "./scripts/TouchControls.js";
 
 import BootScene from "./scenes/BootScene.js";
 import MainMenuScene from "./scenes/MainMenuScene.js";
@@ -78,3 +79,7 @@ const config = {
 
 // Expose the instance so tools/console can inspect it during development.
 window.game = new Phaser.Game(config);
+
+// Reposition the virtual touch controls whenever Phaser resizes the canvas
+// (e.g. device rotation / window resize) so they always match the play area.
+TouchControls.bindGame(window.game);
