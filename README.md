@@ -41,6 +41,11 @@ Eco Health) above 80%!
 | `ESC` | Pause |
 | `F` | Toggle fullscreen |
 
+**Touch / tablet:** on devices with a coarse pointer the game shows virtual
+controls — a drag joystick on the left plus Action / Run / Inventory / Pause
+buttons on the right. A hint tells you to rotate to landscape for the best
+experience; the HUD automatically adapts on small screens.
+
 ---
 
 ## 🚀 How to Run
@@ -82,8 +87,22 @@ npm run flow    # end-to-end headless browser test (needs Chrome/Edge + npm inst
 - `npm run flow` boots the real game headless and walks the whole chain
   (menu → story → level select → forest gameplay → quiz → victory), then boots
   all five level scenes. Screenshots are saved to `flow-shots/` (gitignored).
+- `npm run verify:hud` checks HUD, health milestones, scoring and pause in a
+  live headless browser session.
+- `node scripts/verify_touch.js` runs the same style of checks under a mobile
+  (touch) viewport: virtual joystick movement, Action / Inventory / Pause
+  buttons, and control repositioning after rotation.
 - `flow.js` needs the `puppeteer-core` devDependency (`npm install`) and a
   local Chrome/Edge; it auto-detects the browser, or set `BROWSER_PATH`.
+
+---
+
+## ▲ Deploying
+
+Static deploy, no build step. On **Vercel**, import the repo and the included
+`vercel.json` / `.vercelignore` will serve the site as-is (with sensible cache
+headers for the local Phaser lib). You can also drop the folder into any static
+host (GitHub Pages, Netlify, etc.).
 
 ---
 
