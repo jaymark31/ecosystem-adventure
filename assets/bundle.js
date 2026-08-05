@@ -1504,6 +1504,16 @@ const ENCYCLOPEDIA = [
   { id: "waterfiltration", topic: "Water Filtration", img: "droplet", unlock: () => true, text: "Wetland plants and microbes trap pollutants and excess nutrients, so the water that leaves a marsh is cleaner than the water that entered it." },
   { id: "migratorybirds", topic: "Migratory Birds", img: "bird", unlock: () => true, text: "Ducks, herons and cranes travel thousands of kilometres each year, relying on wetlands as safe rest stops full of food and fresh water." },
   { id: "wetlandwildlife", topic: "Wetland Wildlife", img: "turtle", unlock: () => true, text: "Frogs, turtles, dragonflies and wading birds all depend on the wetland — a single pool can shelter hundreds of species." },
+  { id: "deforestation", topic: "Deforestation", img: "tree", unlock: (gs) => gs.completedLevels.includes("forest"), text: "When forests are cleared for timber or farmland, homes vanish, soil washes away and the air loses a natural cleaner. The forest level shows why reforestation matters." },
+  { id: "reforestation", topic: "Reforestation", img: "tree", unlock: (gs) => gs.completedLevels.includes("forest"), text: "Planting trees restores habitat, rebuilds soil and draws carbon back out of the air. Every seed you plant in the game is a step toward a greener planet." },
+  { id: "plasticpollution", topic: "Plastic Pollution", img: "plastic", unlock: (gs) => gs.completedLevels.includes("ocean"), text: "Plastic bags, bottles and packaging end up in the sea, where animals eat them or get tangled. Picking up litter and recycling keeps it out of the ocean." },
+  { id: "overfishing", topic: "Sustainable Fishing", img: "turtle", unlock: (gs) => gs.completedLevels.includes("ocean"), text: "Catching fish faster than they can reproduce empties the seas. Fishing only what we need lets fish populations recover and keeps the food web intact." },
+  { id: "invasivespecies", topic: "Invasive Species", img: "grass", unlock: (gs) => gs.completedLevels.includes("grassland"), text: "Non-native plants and animals that spread quickly can crowd out the natives. Removing invaders lets the original grassland community thrive again." },
+  { id: "sustainablefarming", topic: "Sustainable Farming", img: "flower1", unlock: (gs) => gs.completedLevels.includes("grassland"), text: "Farming that works with nature — rotating crops, planting cover crops and limiting chemicals — keeps soil rich, water clean and wildflowers blooming." },
+  { id: "cleanwater", topic: "Clean Water", img: "droplet", unlock: (gs) => gs.completedLevels.includes("wetland"), text: "Clean water is life. Wetlands, rivers and aquifers filter and store it, and what we dump on land often ends up in the water we drink." },
+  { id: "habitatrestoration", topic: "Habitat Restoration", img: "nest", unlock: () => true, text: "Repairing a damaged home for wildlife — rebuilding nests, replanting plants and cleaning pollution — helps whole ecosystems bounce back." },
+  { id: "renewableenergy", topic: "Renewable Energy", img: "cloud", unlock: (gs) => gs.completedLevels.includes("mountain"), text: "Sun, wind and water can power our world without burning fossil fuels. Clean energy means fewer emissions and fresher mountain air." },
+  { id: "ecoranger", topic: "The Eco Ranger", img: "fox", unlock: () => true, text: "You! An Eco Ranger protects ecosystems one action at a time — planting, cleaning, rescuing and sharing what they know with others." },
 ];
 
 // ---------------------------------------------------------------------
@@ -10995,7 +11005,7 @@ class InfoScene extends Phaser.Scene {
   /** Category bucket for an encyclopedia entry id. */
   _encCat(id) {
     if (["forest", "ocean", "grassland", "wetland", "mountain"].includes(id)) return "Ecosystems";
-    if (["coralreefs", "watersheds", "erosion", "waterfiltration"].includes(id)) return "Water & Soil";
+    if (["coralreefs", "watersheds", "erosion", "waterfiltration", "cleanwater"].includes(id)) return "Water & Soil";
     if (["grasslandtracks", "nativespecies", "grasslandwildflowers", "grasslandhealth"].includes(id)) return "Grasslands";
     if (["wetlandplants", "migratorybirds", "wetlandwildlife"].includes(id)) return "Wetlands";
     return "Concepts";
@@ -11248,43 +11258,92 @@ class InfoScene extends Phaser.Scene {
 
     switch (this.mode) {
       case "howtoplay":
+        addText("YOUR GOAL", { size: 18, color: "#f2d53f" });
+        addText(
+          "Travel through five endangered ecosystems — Forest, Ocean, Grassland, Wetland and Mountain. " +
+          "In each one, complete every mission before the timer runs out: collect litter, plant trees, " +
+          "clean polluted pools, rescue trapped animals, stop illegal mining, repair habitats and report " +
+          "oil spills. Restore the ecosystem, pass the quiz, and earn your Eco Ranger certificate!"
+        );
+        addDivider();
         addText("CONTROLS", { size: 18, color: "#f2d53f" });
         [
           ["W A S D / Arrow Keys", "Move your Eco Ranger"],
           ["SHIFT", "Run (uses Energy)"],
-          ["SPACE", "Interact / plant / rescue"],
+          ["SPACE", "Interact with a glowing spot (plant / rescue / clean / repair)"],
+          ["1 2 3 4", "Select tools from your kit instantly"],
+          ["I", "Open your inventory"],
           ["ESC", "Pause the game"],
+          ["ENTER", "Confirm / advance"],
           ["F", "Toggle fullscreen"],
         ].forEach(([k, v]) => {
           addText(`${k}   —   ${v}`, { x: 56, size: 15 });
         });
+        addText("On touch devices, an on-screen joystick and buttons appear automatically.", { x: 56, size: 13, color: "#9fd4f0" });
         addDivider();
-        addText("HOW TO PLAY", { size: 18, color: "#f2d53f" });
+        addText("TOOLS & INTERACTIONS", { size: 18, color: "#f2d53f" });
         addText(
-          "Travel to five endangered ecosystems and complete every mission: pick up trash, " +
-          "plant trees, clean polluted water and rescue trapped animals."
+          "Every action needs the right tool — you start each level with the full kit (trash bag, seeds, " +
+          "rescue kit, purification kit and more). Walk to a glowing spot and press SPACE to act. If you " +
+          "lack the needed tool you'll see a hint and lose a few points, so check your inventory (I) first."
         );
         addText(
-          "You start each level with 50% Eco Health and full Energy. Restore the ecosystem to " +
-          "regain health — planting, cleaning and rescuing push Eco Health back toward 100%. " +
-          "First-aid kits restore health and water droplets restore energy."
+          "Collectible books add entries to your Eco Library, and the hidden chest holds a bonus. " +
+          "Press SPACE on the same spot again to confirm multi-step actions."
+        );
+        addDivider();
+        addText("ECO HEALTH & ENERGY", { size: 18, color: "#f2d53f" });
+        addText(
+          "You start each level at 50% Eco Health with full Energy. Restoring the ecosystem is how you " +
+          "heal: planting, cleaning and rescuing push Eco Health back toward 100%. First-aid kits restore " +
+          "25 health and water droplets restore 25 energy. Running and moving through deep water drain energy."
         );
         addText(
-          "Hazards (pollution clouds, illegal loggers, oil spills...) reduce your Eco Health, " +
-          "so avoid them. Health milestones at 25 / 50 / 75 / 100% reward your progress and a " +
-          "big celebration awaits at 100%."
+          "Health milestones at 25 / 50 / 75 / 100% reward your progress, and a big celebration waits at " +
+          "100% — keep your ecosystem thriving!"
         );
+        addDivider();
+        addText("HAZARDS & DANGER", { size: 18, color: "#f2d53f" });
         addText(
-          "After completing the missions, a 5-question quiz tests what you learned. Correct answers " +
-          "earn bonus points. Finish all levels, score 80%+ on every quiz and keep overall health " +
-          "above 80% to earn your Eco Ranger certificate!"
+          "Pollution clouds, illegal loggers, oil spills and mining drills reduce your Eco Health on " +
+          "contact. After a hit you get a short protection window — use it to escape. If Eco Health reaches " +
+          "zero, it's Game Over (you can restart the level)."
+        );
+        addDivider();
+        addText("POINTS, COMBOS & REWARDS", { size: 18, color: "#f2d53f" });
+        addText(
+          "Chain good actions quickly to build a combo and multiply your points. Wrong actions reset the " +
+          "combo and cost points. Read signboards for +5 points and bonus eco facts, recycle litter at a " +
+          "bin for a small reward, and open the hidden chest for +50."
+        );
+        addDivider();
+        addText("CHECKPOINTS & SAVING", { size: 18, color: "#f2d53f" });
+        addText(
+          "Your progress is saved automatically. If you leave a level, you can resume from your last " +
+          "checkpoint — the game remembers your health, energy, points, inventory and mission progress."
+        );
+        addDivider();
+        addText("QUIZ & VICTORY", { size: 18, color: "#f2d53f" });
+        addText(
+          "Complete all missions to unlock a 5-question quiz that tests what you learned. Each correct " +
+          "answer earns bonus points. Finish all five levels, score 80% or higher on every quiz and keep " +
+          "your overall health above 80% to earn your Eco Ranger certificate and win the game!"
         );
         addDivider();
         addText("DIFFICULTY", { size: 18, color: "#f2d53f" });
         addText(
-          "Easy: gentle targets and longer timer. Medium: more objectives, less time. " +
+          "Easy: gentle targets and a long timer. Medium: more objectives, less time. " +
           "Hard: lots more pollution, a short timer and even more objectives."
         );
+        addDivider();
+        addText("TIPS", { size: 18, color: "#f2d53f" });
+        [
+          "Keep an eye on the timer — the mission list shows what is still left to do.",
+          "Grab trash bags and seeds early; trash and plant targets are always the biggest missions.",
+          "Run on clear paths, not through water, to conserve energy.",
+          "Read every sign — each one teaches a fact and gives bonus points.",
+          "A full Eco Health bar makes the level-complete screen much more rewarding.",
+        ].forEach((t) => addText(`• ${t}`, { x: 56, size: 14, color: "#d9f0e2" }));
         break;
 
       case "objectives":
@@ -11299,10 +11358,65 @@ class InfoScene extends Phaser.Scene {
         addText("• Explain how wetlands, reefs and watersheds protect both nature and people.", { x: 56 });
         addText("• Recognise that every human action has an environmental consequence.", { x: 56 });
         addDivider();
-        addText("ECOSYSTEM TOPICS BY LEVEL", { size: 18, color: "#f2d53f" });
-        LEVELS.forEach((lvl) => {
-          addText(`${lvl.order}. ${lvl.title} — ${lvl.learn.join(", ")}`, { x: 40, size: 15, color: "#d9f0e2" });
+        addText("ECOSYSTEM OBJECTIVES BY LEVEL", { size: 18, color: "#f2d53f" });
+        [
+          [
+            "1. The Whispering Forest",
+            [
+              "Describe the causes and effects of deforestation.",
+              "Explain why forests are biodiversity hotspots.",
+              "Demonstrate how reforestation restores a habitat.",
+            ],
+          ],
+          [
+            "2. The Crystal Ocean",
+            [
+              "Describe ocean biodiversity and coral reef ecosystems.",
+              "Identify sources of plastic and oil pollution in the sea.",
+              "Explain how recycling and reporting spills help marine life.",
+              "Understand why sustainable fishing matters.",
+            ],
+          ],
+          [
+            "3. The Golden Grassland",
+            [
+              "Trace energy flow through a grassland food chain.",
+              "Distinguish native species from invasive species.",
+              "Explain how land management keeps grassland healthy.",
+            ],
+          ],
+          [
+            "4. The Emerald Wetland",
+            [
+              "Explain how wetlands filter water — nature's kidneys.",
+              "Describe how wetlands prevent floods.",
+              "Identify migratory birds that depend on wetlands.",
+              "Recognise the role of aquatic plants in a marsh.",
+            ],
+          ],
+          [
+            "5. The Stone Mountain",
+            [
+              "Explain what a watershed is and why it matters.",
+              "Connect deforestation and mining to soil erosion.",
+              "Describe how slope stabilization protects water sources.",
+              "Understand high-altitude wildlife conservation.",
+            ],
+          ],
+        ].forEach(([title, items]) => {
+          addText(title, { size: 16, color: "#f2d53f" });
+          items.forEach((it) => addText(`• ${it}`, { x: 56, size: 14, color: "#d9f0e2" }));
+          y += 6;
         });
+        addDivider();
+        addText("ATTITUDES & VALUES", { size: 18, color: "#f2d53f" });
+        addText(
+          "Beyond facts, the game builds environmental stewardship. After playing, students should:"
+        );
+        addText("• Feel responsibility for the health of their local environment.", { x: 56 });
+        addText("• Value small daily actions: recycling, saving water and energy.", { x: 56 });
+        addText("• Be willing to share what they learned with family and friends.", { x: 56 });
+        addText("• Understand that real-world change begins with individuals.", { x: 56 });
         break;
 
       case "credits":
