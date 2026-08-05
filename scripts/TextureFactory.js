@@ -1089,6 +1089,168 @@ function drawPortraitEarth(g, talk) {
 }
 
 // ---------------------------------------------------------------------
+// Ocean tools, props & collectibles (Prompt 11)
+// ---------------------------------------------------------------------
+function drawCoralKit(g) {
+  g.clear();
+  g.fillStyle(0xff8fab);
+  g.fillRoundedRect(8, 12, 16, 12, 3);
+  g.fillStyle(0xff6f91);
+  g.fillRect(8, 12, 16, 3);
+  g.fillStyle(0xffc2d1);
+  g.fillCircle(14, 20, 2.5);
+  g.fillCircle(21, 18, 2.5);
+  g.fillStyle(0xff6f91);
+  g.fillCircle(17, 21, 1.5);
+}
+
+function drawMarineKit(g) {
+  g.clear();
+  g.fillStyle(0x2f9ed6);
+  g.fillRoundedRect(8, 12, 16, 12, 3);
+  g.fillStyle(0x1e6f9f);
+  g.fillRect(8, 12, 16, 3);
+  g.fillStyle(0xf7f1e3);
+  g.fillEllipse(16, 18, 8, 5);
+  g.fillTriangle(21, 18, 25, 15, 25, 21);
+  g.fillStyle(0x1b1b1b);
+  g.fillCircle(13, 17, 0.8);
+}
+
+function drawCommDevice(g) {
+  g.clear();
+  g.fillStyle(0x8d8d92);
+  g.fillRoundedRect(9, 8, 14, 18, 3);
+  g.fillStyle(0x2f7fb5);
+  g.fillRect(11, 10, 10, 7);
+  g.fillStyle(0x9fd4f0);
+  g.fillRect(12, 11, 8, 5);
+  g.fillStyle(0x5a5f66);
+  g.fillRect(15, 4, 2, 4);
+  g.fillStyle(0xf2d53f);
+  g.fillCircle(16, 3, 1.5);
+  g.fillStyle(0x6b6f76);
+  g.fillRect(11, 20, 4, 3);
+  g.fillRect(17, 20, 4, 3);
+}
+
+function drawRadio(g) {
+  g.clear();
+  g.fillStyle(0x6b6f76);
+  g.fillRoundedRect(10, 20, 12, 8, 2);
+  g.fillStyle(0x4a4d52);
+  g.fillRect(15, 6, 2, 14);
+  g.fillStyle(0xd94f4f);
+  g.fillCircle(16, 5, 2.5);
+  g.fillStyle(0xff9a9a, 0.6);
+  g.fillCircle(16, 5, 4);
+  g.fillStyle(0x2f7fb5);
+  g.fillRect(11, 8, 10, 8);
+  g.fillStyle(0x9fd4f0);
+  g.fillCircle(13, 12, 1.2);
+  g.fillCircle(16, 12, 1.2);
+  g.fillCircle(19, 12, 1.2);
+}
+
+function drawJournal(g) {
+  g.clear();
+  g.fillStyle(0xf2e9d0);
+  g.fillRoundedRect(8, 8, 16, 17, 2);
+  g.fillStyle(0x9c7a46);
+  g.fillRect(8, 8, 16, 2);
+  g.lineStyle(1, 0xc9b896, 1);
+  g.strokeRoundedRect(8, 8, 16, 17, 2);
+  g.fillStyle(0x6b6f76);
+  g.fillRect(11, 13, 10, 1.5);
+  g.fillRect(11, 16, 8, 1.5);
+  g.fillRect(11, 19, 9, 1.5);
+  g.fillStyle(0x2f7fb5);
+  g.fillCircle(22, 23, 2);
+  g.fillStyle(0xf7f1e3);
+  g.fillCircle(22, 23, 1);
+}
+
+function drawPhoto(g) {
+  g.clear();
+  g.fillStyle(0xf7f1e3);
+  g.fillRoundedRect(7, 7, 18, 19, 2);
+  g.fillStyle(0x2f9ed6);
+  g.fillRect(9, 9, 14, 12);
+  g.fillStyle(0xf2d53f);
+  g.fillCircle(12, 11, 2);
+  g.fillStyle(0x8fd8f0);
+  g.fillEllipse(16, 17, 12, 3);
+  g.fillStyle(0x2e7d52);
+  g.fillEllipse(18, 15, 4, 3);
+  g.fillStyle(0x7fc46e);
+  g.fillCircle(15, 14, 1);
+  g.fillStyle(0xd94f4f);
+  g.fillRect(7, 22, 18, 4);
+}
+
+function drawWaveTile(g) {
+  g.clear();
+  g.fillStyle(0x9fd4f0, 0.25);
+  g.fillEllipse(0, 16, 30, 6);
+  g.fillStyle(0xffffff, 0.16);
+  g.fillEllipse(24, 9, 20, 5);
+}
+
+// ---------------------------------------------------------------------
+// Ocean ambient life (Prompt 11)
+// ---------------------------------------------------------------------
+function drawFish(g, f) {
+  g.clear();
+  const dy = f === 1 ? -1 : 0;
+  g.fillStyle(0xf4a261);
+  g.fillTriangle(23, 16 + dy, 29, 12 + dy, 29, 20 + dy);
+  g.fillEllipse(16, 16 + dy, 11, 7);
+  g.fillStyle(0xd97b2e);
+  g.fillTriangle(16, 15 + dy, 14, 10 + dy, 19, 14 + dy);
+  g.fillStyle(0xf7f1e3, 0.6);
+  g.fillRect(14, 12 + dy, 2, 8);
+  g.fillStyle(0x1b1b1b);
+  g.fillCircle(12, 15 + dy, 1.3);
+}
+
+function drawSeabird(g, f) {
+  g.clear();
+  const flap = f === 1 ? 3 : 0;
+  g.fillStyle(0xffffff, 0.95);
+  g.fillEllipse(16, 22, 8, 4);
+  g.fillTriangle(12, 20, 6, 14 - flap, 16, 19);
+  g.fillTriangle(20, 20, 26, 14 - flap, 16, 19);
+  g.fillStyle(0xf7f1e3);
+  g.fillCircle(12, 19, 3);
+  g.fillStyle(0xf4a261);
+  g.fillTriangle(9, 18, 5, 17.5, 9, 20);
+  g.fillStyle(0x1b1b1b);
+  g.fillCircle(11, 18.5, 0.8);
+}
+
+function drawCrab(g, f) {
+  g.clear();
+  const dx = f === 1 ? 1 : 0;
+  g.fillStyle(0xd94f4f);
+  g.fillEllipse(16 + dx, 20, 12, 8);
+  g.fillEllipse(9 + dx, 16, 5, 4);
+  g.fillEllipse(23 + dx, 16, 5, 4);
+  g.fillStyle(0xb83a3a);
+  g.fillCircle(7 + dx, 15, 2.5);
+  g.fillCircle(25 + dx, 15, 2.5);
+  g.lineStyle(2, 0xb83a3a, 1);
+  g.beginPath();
+  g.moveTo(11 + dx, 22); g.lineTo(9 + dx, 26);
+  g.moveTo(15 + dx, 23); g.lineTo(14 + dx, 27);
+  g.moveTo(21 + dx, 22); g.lineTo(23 + dx, 26);
+  g.moveTo(17 + dx, 23); g.lineTo(18 + dx, 27);
+  g.strokePath();
+  g.fillStyle(0x1b1b1b);
+  g.fillCircle(13 + dx, 17, 1.2);
+  g.fillCircle(19 + dx, 17, 1.2);
+}
+
+// ---------------------------------------------------------------------
 // UI icons / misc
 // ---------------------------------------------------------------------
 function drawSparkle(g) {
@@ -1385,6 +1547,16 @@ export default class TextureFactory {
     for (const [name, fn] of Object.entries(animals)) {
       for (let f = 0; f < 2; f++) tex(scene, `${name}_${f}`, 32, 32, (g) => fn(g, f));
     }
+    // Ocean ambient life
+    for (const [name, fn] of Object.entries({ fish: drawFish, seabird: drawSeabird, crab: drawCrab })) {
+      for (let f = 0; f < 2; f++) tex(scene, `${name}_${f}`, 32, 32, (g) => fn(g, f));
+    }
+    // Single-frame aliases used when an animal is freed from a cage
+    // (the rescue system references these keys directly).
+    for (const name of Object.keys(animals)) tex(scene, name, 32, 32, (g) => animals[name](g, 0));
+    tex(scene, "fish", 32, 32, (g) => drawFish(g, 0));
+    tex(scene, "seabird", 32, 32, (g) => drawSeabird(g, 0));
+    tex(scene, "crab", 32, 32, (g) => drawCrab(g, 0));
 
     // ----- Cages -------------------------------------------------------
     const cageAnimals = {
@@ -1393,6 +1565,8 @@ export default class TextureFactory {
       cage_deer: (g) => drawCageAnimal(g, (gg) => { drawDeer(gg, 0); }),
       cage_bird: (g) => drawCageAnimal(g, (gg) => { drawBird(gg, 0); }),
       cage_lynx: (g) => drawCageAnimal(g, (gg) => { drawLynx(gg, 0); }),
+      cage_fish: (g) => drawCageAnimal(g, (gg) => { drawFish(gg, 0); }),
+      cage_seabird: (g) => drawCageAnimal(g, (gg) => { drawSeabird(gg, 0); }),
     };
     for (const [name, fn] of Object.entries(cageAnimals)) {
       tex(scene, name, 32, 32, fn);
@@ -1428,6 +1602,14 @@ export default class TextureFactory {
     tex(scene, "eco_book", 32, 32, drawBook);
     tex(scene, "water_bucket", 32, 32, drawWaterBucket);
 
+    // ----- Ocean tools & collectibles (Prompt 11) ----------------------
+    tex(scene, "coral_kit", 32, 32, drawCoralKit);
+    tex(scene, "marine_kit", 32, 32, drawMarineKit);
+    tex(scene, "comm_device", 32, 32, drawCommDevice);
+    tex(scene, "radio", 32, 32, drawRadio);
+    tex(scene, "journal", 32, 32, drawJournal);
+    tex(scene, "photo", 32, 32, drawPhoto);
+
     // ----- Interactable props (Prompt 8) --------------------------------
     tex(scene, "sign", 32, 32, drawSign);
     tex(scene, "bin", 32, 32, drawBin);
@@ -1452,6 +1634,10 @@ export default class TextureFactory {
     tex(scene, "npc_sam", 32, 32, (g) => drawNpc(g, { hat: "cowboy", hatColor: 0x8a5a2b, shirt: 0xf4a261, hair: 0x2b2b2b, hairColor: 0x2b2b2b, face: 0xe8b58a }));
     tex(scene, "npc_wren", 32, 32, (g) => { drawBird(g, 0); });
     tex(scene, "npc_oak", 32, 32, drawWiseTree);
+    tex(scene, "npc_biologist", 32, 32, (g) => drawNpc(g, { hat: "flat", hatColor: 0x2f7fb5, shirt: 0xf7f1e3, hair: 0x8a5a2b, hairColor: 0x8a5a2b, face: 0xf2c894, accessory: "glasses" }));
+    tex(scene, "npc_lifeguard", 32, 32, (g) => drawNpc(g, { hat: "flat", hatColor: 0xd94f4f, shirt: 0xd94f4f, hair: 0x2b2b2b, hairColor: 0x2b2b2b, face: 0xe8b58a }));
+    tex(scene, "npc_fisher", 32, 32, (g) => drawNpc(g, { hat: "flat", hatColor: 0x2e7d52, shirt: 0x2f7fb5, hair: 0x5a3a1e, hairColor: 0x5a3a1e, face: 0xe8b58a }));
+    tex(scene, "npc_volunteer", 32, 32, (g) => drawNpc(g, { hat: "flat", hatColor: 0x3a8c3f, shirt: 0x7cc98a, hair: 0x4a2f1b, hairColor: 0x4a2f1b, face: 0xf2c894 }));
 
     // ----- Story portraits (2 talk frames each) -------------------------
     for (const talk of [false, true]) {
@@ -1493,6 +1679,7 @@ export default class TextureFactory {
     tex(scene, "snow_particle", 12, 12, drawSnowParticle);
     tex(scene, "rain_particle", 12, 12, drawRainParticle);
     tex(scene, "bubble_particle", 12, 12, drawBubbleParticle);
+    tex(scene, "water_wave", 64, 32, drawWaveTile);
     const confettiColors = [0xf2d53f, 0x2e8b57, 0x2f7fb5, 0xd94f4f, 0xf4a261, 0x7cc98a];
     confettiColors.forEach((c, i) => tex(scene, `confetti_${i}`, 12, 12, (g) => drawConfetti(g, c)));
 

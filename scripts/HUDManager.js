@@ -34,6 +34,7 @@ export default class HUDManager {
     this.w = scene.scale.width;
     this.h = scene.scale.height;
     this.timeLimit = opts.timeLimit !== undefined ? opts.timeLimit : 900;
+    this.healthLabel = opts.healthLabel || "ECO HEALTH";
     this._displayHealth = GameState.ecoHealth;
     this._displayEnergy = GameState.energy;
     this._healthTier = null;
@@ -86,7 +87,7 @@ export default class HUDManager {
 
     // Right cluster: health + energy bars, tool, inventory hint.
     const rightX = 600;
-    txt(rightX, 7, "ECO HEALTH", 11, "#a8d5ba");
+    txt(rightX, 7, this.healthLabel, 11, "#a8d5ba");
     this.healthBg = s.add.graphics().setScrollFactor(0).setDepth(201);
     this.healthFill = s.add.graphics().setScrollFactor(0).setDepth(202);
     this.healthText = txt(rightX + BAR_W / 2, 16, "50%", 12, "#ffffff");

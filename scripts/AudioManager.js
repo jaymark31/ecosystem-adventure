@@ -233,6 +233,16 @@ export default class AudioManager {
         this.tone(523, 0.1, "square", 0.2, 330, 0.08);
         this.tone(784, 0.3, "triangle", 0.22, 1046, 0.16);
         break;
+      case "radio":
+        this.tone(1200, 0.08, "square", 0.1, 900);
+        this.tone(1500, 0.08, "square", 0.1, 1100, 0.12);
+        this.tone(1800, 0.1, "square", 0.1, 1400, 0.24);
+        this.noise(0.25, 0.05, "highpass", 2200, 0.28);
+        break;
+      case "splash":
+        this.noise(0.35, 0.25, "lowpass", 700);
+        this.tone(220, 0.25, "sine", 0.12, 90, 0.03);
+        break;
       default:
         break;
     }

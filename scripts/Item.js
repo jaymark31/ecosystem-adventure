@@ -43,6 +43,30 @@ export const ITEMS = {
     description: "A bucket of fresh, clean water.",
     purpose: "Required to restore dry or polluted water spots.",
   },
+  coral_restoration_kit: {
+    name: "Coral Restoration Kit",
+    icon: "coral_kit",
+    tool: true,
+    consumable: true,
+    description: "Frames, glue and baby coral fragments for rebuilding reefs.",
+    purpose: "Required to restore coral reefs. Consumed with each reef restored.",
+  },
+  marine_rescue_kit: {
+    name: "Marine Rescue Kit",
+    icon: "marine_kit",
+    tool: true,
+    consumable: true,
+    description: "Safe netting and gentle-care supplies for sea animals.",
+    purpose: "Required to free trapped sea animals. Consumed with each rescue.",
+  },
+  communication_device: {
+    name: "Communication Device",
+    icon: "comm_device",
+    tool: true,
+    consumable: false,
+    description: "A waterproof radio that calls the Ocean Patrol.",
+    purpose: "Required to report oil spills. Never runs out.",
+  },
 
   // ----- Collectibles (non-tools) --------------------------------------
   recyclable: {
@@ -71,11 +95,14 @@ export const ITEMS = {
   },
 };
 
-/** Tool item id used for each mission action (or null if none required). */
+/** Tool item id used for each mission action (or null if none required).
+ *  Levels may override the tool for a specific objective via the objective's
+ *  `tool` field (see the ocean LEVELS entry). */
 export const TOOL_FOR_ACTION = {
   plant: "tree_seed",
   rescue: "rescue_kit",
   clean: "water_bucket",
+  report: "communication_device",
 };
 
 /** Returns the item definition, or null for unknown ids (old saves). */

@@ -89,6 +89,51 @@ export const SIGNBOARDS = {
       "Turn off taps, fix leaks and avoid pollution to protect our water.",
     ],
   },
+  plastic_pollution: {
+    title: "Plastic Pollution",
+    color: "#9fd4f0",
+    lines: [
+      "Around 8 million tonnes of plastic reach the ocean every year.",
+      "Plastic can take up to 500 years to break down into tiny pieces.",
+      "Turtles mistake bags for jellyfish, and rings and nets trap sea life.",
+    ],
+  },
+  coral_reefs: {
+    title: "Coral Reefs",
+    color: "#ff9fd0",
+    lines: [
+      "Coral reefs cover less than 1% of the ocean floor but shelter 25% of marine species.",
+      "They protect coastlines by absorbing wave energy from storms.",
+      "Warm, stressed water makes corals lose their algae and turn white — coral bleaching.",
+    ],
+  },
+  food_chains: {
+    title: "Marine Food Chains",
+    color: "#f2d53f",
+    lines: [
+      "In the sea, energy flows from tiny plankton up through fish, to seals, dolphins and whales.",
+      "Break one link — like overfishing the small fish — and the whole chain suffers.",
+      "Plastic pieces can be eaten by plankton, letting pollution climb the food chain.",
+    ],
+  },
+  ocean_biodiversity: {
+    title: "Ocean Biodiversity",
+    color: "#7cc98a",
+    lines: [
+      "The ocean is home to more than a million known species and many more to discover.",
+      "Mangroves, seagrass meadows and reefs are nursery grounds for young sea life.",
+      "Protecting habitats keeps the ocean's web of life strong and healthy.",
+    ],
+  },
+  sustainable_fishing: {
+    title: "Sustainable Fishing",
+    color: "#8fd4d0",
+    lines: [
+      "Sustainable fishing takes only what the sea can regrow.",
+      "Avoiding overfishing and by-catch lets fish populations recover.",
+      "Fishing responsibly means seafood for us AND a healthy ocean for the future.",
+    ],
+  },
 };
 
 /** True when `topic` has a signboard entry (safe lookup). */

@@ -102,14 +102,26 @@ export default class InventoryManager {
 
   /**
    * Grant the starting tools for a level, based on its objectives.
+   * Each objective may declare its own `tool` (and `startingQty`); the
+   * legacy objective-key mapping below keeps older level configs working.
    * Auto-selects the first available tool when nothing is selected.
    */
   grantStartingTools(levelConfig) {
-    const hasObjective = (key) => (levelConfig.objectives || []).some((o) => o.key === key);
-    if (hasObjective("trash")) this.ensure("trash_bag", 1);
-    if (hasObjective("plant")) this.ensure("tree_seed", 5);
-    if (hasObjective("rescue")) this.ensure("rescue_kit", 3);
-    if (hasObjective("clean")) this.ensure("water_bucket", 1);
+    const legacy = {
+      trash: ["trash_bag", 1],
+      plant: ["tree_seed", 5],
+      rescue: ["rescue_kit", 3],
+      clean: ["water_bucket", 1],
+      report: ["communication_device", 1],
+    };
+    const grants = {};
+    (levelConfig.objectives || []).forEach((o) => {
+      const tool = o.tool || (legacy[o.key] && legacy[o.key][0]);
+      if (!tool) return;
+      const qty = o.tool ? o.startingQty || 1 : legacy[o.key][1];
+      grants[tool] = Math.max(grants[tool] || 0, qty);
+    });
+    Object.entries(grants).forEach(([id, qty]) => this.ensure(id, qty));
     if (!GameState.selectedTool || !this.has(GameState.selectedTool)) {
       const first = this.list().find((e) => e.item.tool);
       if (first) GameState.selectedTool = first.id;

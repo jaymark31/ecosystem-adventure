@@ -21,6 +21,7 @@ const NOTIFY_LABELS = {
   clean: "Pool Cleaned",
   remove: "Invasive Removed",
   stop: "Drill Stopped",
+  report: "Oil Spill Reported",
   reach: "Destination Reached!",
   talk: "NPC Spoken To",
 };

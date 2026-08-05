@@ -207,7 +207,7 @@ export default class QuizScene extends Phaser.Scene {
     const percent = Math.round((this.correctCount / this.questions.length) * 100);
     const prev = GameState.quizScores[this.levelKey] || 0;
     GameState.quizScores[this.levelKey] = Math.max(prev, percent);
-    if (percent >= 80) GameState.stats.quizzesPassed++;
+    if (percent >= 60) GameState.stats.quizzesPassed++;
     if (percent === 100) GameState.stats.perfectQuizzes++;
 
     // Unlock encyclopedia entry + gallery photo for this level
@@ -230,18 +230,18 @@ export default class QuizScene extends Phaser.Scene {
     const result = this.add.graphics();
     result.fillStyle(0x15302a, 0.95);
     result.fillRoundedRect(w / 2 - 240, 150, 480, 240, 16);
-    result.lineStyle(2, percent >= 80 ? 0x7cc98a : 0xd94f4f, 1);
+    result.lineStyle(2, percent >= 60 ? 0x7cc98a : 0xd94f4f, 1);
     result.strokeRoundedRect(w / 2 - 240, 150, 480, 240, 16);
 
     this.add
       .text(w / 2, 200, `${percent}%  (${this.correctCount}/${this.questions.length})`, {
         fontFamily: FONT,
         fontSize: 44,
-        color: percent >= 80 ? "#7cc98a" : "#ff9a9a",
+        color: percent >= 60 ? "#7cc98a" : "#ff9a9a",
       })
       .setOrigin(0.5);
     this.add
-      .text(w / 2, 260, percent >= 80 ? "Quiz passed! Great work, Eco Ranger!" : "Keep learning — try the quiz again!", {
+      .text(w / 2, 260,       percent >= 60 ? "Quiz passed! Great work, Eco Ranger!" : "Keep learning — try the quiz again!", {
         fontFamily: FONT,
         fontSize: 18,
         color: "#ffffff",
@@ -250,7 +250,7 @@ export default class QuizScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
     this.add
-      .text(w / 2, 320, percent >= 80 ? `Bonus +${Math.round(20 * this.correctCount)} points awarded.` : "Read the explanations and you'll get it next time.", {
+      .text(w / 2, 320,       percent >= 60 ? `Bonus +${Math.round(20 * this.correctCount)} points awarded.` : "Read the explanations and you'll get it next time.", {
         fontFamily: FONT,
         fontSize: 14,
         color: "#f2d53f",

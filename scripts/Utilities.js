@@ -122,26 +122,115 @@ export const LEVELS = [
     subtitle: "Level 2",
     bgColor: "#5cc2e8",
     groundTheme: "ocean",
-    learn: ["Marine ecosystems", "Plastic pollution", "Coral reefs"],
+    learn: ["Marine ecosystems", "Plastic pollution", "Coral reefs", "Ocean biodiversity", "Sustainable fishing"],
+    healthLabel: "OCEAN HEALTH",
     intro:
-      "The ocean is drowning in plastic. Sea turtles are tangled in nets and " +
-      "the coral reefs are dying. Dive in and restore the blue heart of the planet!",
+      "The ocean is drowning in plastic. Sea turtles are tangled in nets, an " +
+      "oil spill threatens the reef, and the corals are turning white. Dive in " +
+      "and restore the blue heart of the planet!",
     npc: {
       name: "Captain Coral",
       x: 5,
       y: 4,
       message:
-        "Ahoy, Eco Ranger! Remove the plastic from the sea, free the turtles " +
-      "from the nets, and plant coral on the glowing reef patches. Avoid the oil spills!",
+        "Ahoy, Eco Ranger! Remove the plastic from the sea, free the sea turtles, " +
+        "fish and seabirds from the nets, plant coral on the glowing reef patches, " +
+        "and report the oil spill to the Ocean Patrol with your Communication Device. " +
+        "Avoid the drifting spills!",
     },
     world: { w: 3200, h: 2000 },
     objectives: [
-      { key: "trash", label: "Remove plastic waste", baseTarget: 15, type: "collect", icon: "plastic", points: 15 },
-      { key: "plant", label: "Restore coral reefs", baseTarget: 10, type: "plant", icon: "coral", points: 20 },
-      { key: "rescue", label: "Save trapped sea turtles", baseTarget: 3, type: "rescue", icon: "turtle", points: 40 },
+      {
+        key: "trash",
+        title: "Clean Up Plastic Waste",
+        label: "Remove plastic waste",
+        baseTarget: 15,
+        type: "collect",
+        icon: "plastic",
+        points: 15,
+        reward: 150,
+        tool: "trash_bag",
+      },
+      {
+        key: "rescue",
+        title: "Rescue Trapped Sea Animals",
+        label: "Rescue sea animals",
+        baseTarget: 5,
+        type: "rescue",
+        icon: "turtle",
+        points: 40,
+        reward: 200,
+        tool: "marine_rescue_kit",
+        startingQty: 5,
+      },
+      {
+        key: "plant",
+        title: "Restore Coral Reefs",
+        label: "Restore coral reefs",
+        baseTarget: 5,
+        type: "plant",
+        icon: "coral",
+        points: 40,
+        reward: 200,
+        tool: "coral_restoration_kit",
+        startingQty: 5,
+      },
+      {
+        key: "report",
+        title: "Report the Oil Spill",
+        label: "Report the oil spill",
+        baseTarget: 1,
+        type: "report",
+        icon: "comm_device",
+        points: 50,
+        reward: 100,
+        tool: "communication_device",
+      },
     ],
     pickups: ["plastic", "bag", "ring"],
-    interactables: { plant: "coral", rescue: "cage_turtle" },
+    interactables: {
+      plant: "coral",
+      rescue: [
+        { texture: "cage_turtle", free: "turtle", label: "Free the sea turtle", points: 40, count: 2 },
+        { texture: "cage_fish", free: "fish", label: "Free the sea fish", points: 40, count: 2 },
+        { texture: "cage_seabird", free: "seabird", label: "Free the seabird", points: 40, count: 1 },
+      ],
+      report: "radio",
+    },
+    signs: ["plastic_pollution", "coral_reefs", "food_chains", "ocean_biodiversity", "sustainable_fishing"],
+    npcs: [
+      {
+        name: "Dr. Waverly",
+        texture: "npc_biologist",
+        message:
+          "I study the reef. Corals are living animals — when the water warms they " +
+          "stress out and lose their algae, turning white. Restoring reefs also " +
+          "protects the shore from storms.",
+      },
+      {
+        name: "Lifeguard Leo",
+        texture: "npc_lifeguard",
+        message:
+          "I keep swimmers safe, but lately I'm rescuing more animals than people! " +
+          "Plastic rings and nets are the worst — they trap everything. Thanks for " +
+          "helping clean the sea.",
+      },
+      {
+        name: "Fisher Fenn",
+        texture: "npc_fisher",
+        message:
+          "Sustainable fishing means taking only what we need and letting the sea " +
+          "recover. An oil spill would ruin our fishing grounds for years — that's " +
+          "why reporting it matters.",
+      },
+      {
+        name: "Volunteer Vera",
+        texture: "npc_volunteer",
+        message:
+          "Every weekend we pick up beach trash before it reaches the waves. Small " +
+          "actions add up — thousands of tiny hands can clear an entire beach!",
+      },
+    ],
     enemies: [
       { type: "oilspill", count: 3, speed: 40, range: 300 },
       { type: "plasticheap", count: 2, speed: 50, range: 260 },

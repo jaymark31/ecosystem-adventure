@@ -61,6 +61,7 @@ const ACTION_INFO = {
   clean: { label: "Clean the water", points: 30 },
   remove: { label: "Pull out the invasive plant", points: 15 },
   stop: { label: "Shut down the mining drill", points: 25 },
+  report: { label: "Report the oil spill", points: 50 },
 };
 
 const NPC_TEXTURE = {
@@ -164,7 +165,7 @@ export default class BaseLevel extends Phaser.Scene {
     this.statsMgr = new StatisticsManager();
     this.statsMgr.start(lvl);
 
-    this.hud = new HUDManager(this, { mission: this.mission, timeLimit: this.timeLimit });
+    this.hud = new HUDManager(this, { mission: this.mission, timeLimit: this.timeLimit, healthLabel: lvl.healthLabel });
     if (!this.resumeRequested) this.healthMgr.reset();
     else this.healthMgr.restore(GameState.ecoHealth);
     this.hud.refreshPoints();
@@ -689,6 +690,17 @@ export default class BaseLevel extends Phaser.Scene {
         this.score.unlockEncyclopedia(this.levelConfig.key);
         this.ui.toast("Eco Fact Card collected — encyclopedia updated!", "#c2e39a");
         break;
+      case "treasure":
+        this.score.addPoints(points || 10, "collect");
+        this.hud.floatScore(px, py, `+${points || 10}`, "#f2d53f");
+        this.ui.toast(`Found: ${item.getData("name") || "Ocean treasure"} (+${points || 10})`, "#f2d53f");
+        break;
+      case "badge":
+        this.score.addPoints(points || 50, "collect");
+        this.score.earnBadge("badge_beachcomber");
+        this.hud.floatScore(px, py, `+${points || 50}`, "#f2d53f");
+        this.ui.toast("Ocean Eco Badge earned!", "#f2d53f");
+        break;
       default: {
         this.score.addPoints(points || 5);
         this.inventory.add("tree_seed", 1);
@@ -716,13 +728,21 @@ export default class BaseLevel extends Phaser.Scene {
       pts.forEach((p) => this._addInteractable(p.x, p.y, "plant", info));
     }
 
-    // Rescue cages
+    // Rescue cages (single type, or an array of {texture, free, label, count})
     if (ix.rescue) {
-      const info = RESCUE_INFO[ix.rescue];
       const target = this.mission.objectives.find((o) => o.key === "rescue");
-      const n = target ? target.target + 1 : 4;
-      const pts = this._samplePositions(n, 220);
-      pts.forEach((p) => this._addInteractable(p.x, p.y, "rescue", info, ix.rescue));
+      const entries = Array.isArray(ix.rescue)
+        ? ix.rescue
+        : [{ texture: ix.rescue, free: RESCUE_INFO[ix.rescue].free, label: RESCUE_INFO[ix.rescue].label, count: target ? target.target + 1 : 4 }];
+      entries.forEach((entry) => {
+        const info = { free: entry.free, label: entry.label, points: entry.points };
+        const cnt = entry.count || 1;
+        for (let i = 0; i < cnt; i++) {
+          const pts = this._samplePositions(1, 220);
+          if (!pts.length) continue;
+          pts.forEach((p) => this._addInteractable(p.x, p.y, "rescue", info, entry.texture));
+        }
+      });
     }
 
     // Clean pools (wetland)
@@ -748,6 +768,14 @@ export default class BaseLevel extends Phaser.Scene {
       const pts = this._samplePositions(n, 260);
       pts.forEach((p) => this._addInteractable(p.x, p.y, "stop", ACTION_INFO.stop, "drill"));
     }
+
+    // Ocean patrol radio (ocean level)
+    if (ix.report) {
+      const target = this.mission.objectives.find((o) => o.key === "report");
+      const n = target ? target.target : 1;
+      const pts = this._samplePositions(n, 500);
+      pts.forEach((p) => this._addInteractable(p.x, p.y, "report", ACTION_INFO.report, "radio"));
+    }
   }
 
   _addInteractable(x, y, action, info, textureKey) {
@@ -762,6 +790,9 @@ export default class BaseLevel extends Phaser.Scene {
       this.tweens.add({ targets: obj.sprite, scaleX: 1.1, duration: 800, yoyo: true, repeat: -1 });
     } else if (action === "stop") {
       obj.sprite = this.add.image(x, y, "drill").setDepth(5);
+    } else if (action === "report") {
+      obj.sprite = this.add.image(x, y, "radio").setDepth(5);
+      this.tweens.add({ targets: obj.sprite, y: y - 3, duration: 700, yoyo: true, repeat: -1 });
     } else {
       obj.sprite = this.add.image(x, y, textureKey).setDepth(5);
     }
@@ -785,7 +816,9 @@ export default class BaseLevel extends Phaser.Scene {
     const action = it.action;
 
     // Tool gating: some actions need a specific tool in the inventory.
-    const requiredTool = TOOL_FOR_ACTION[action];
+    // Levels can override the tool per objective (see the ocean level config).
+    const objDef = (this.levelConfig.objectives || []).find((o) => o.key === action);
+    const requiredTool = (objDef && objDef.tool) || TOOL_FOR_ACTION[action];
     if (requiredTool && !this.inventory.has(requiredTool)) {
       const verb = (it.info && it.info.label ? it.info.label.toLowerCase() : action);
       this._needTool(requiredTool, verb);
@@ -813,7 +846,7 @@ export default class BaseLevel extends Phaser.Scene {
         },
       });
       this._spawnBurst(it.x, it.y, "sparkle", 10);
-      this.inventory.remove("tree_seed", 1);
+      this.inventory.remove(requiredTool, 1);
       const res = this.score.awardGoodAction(info.points || ACTION_POINTS.plant, "plant");
       this.hud.floatScore(it.x, it.y, `+${res.awarded}`, "#7cc98a");
       this.hud.setCombo(res.active, res.combo);
@@ -824,7 +857,7 @@ export default class BaseLevel extends Phaser.Scene {
       AudioManager.sfx("plant");
     } else if (action === "rescue") {
       const info = it.info;
-      this.inventory.remove("rescue_kit", 1);
+      this.inventory.remove(requiredTool, 1);
       const animal = this.add.image(it.x, it.y, info.free).setDepth(6);
       this.tweens.add({
         targets: animal,
@@ -884,6 +917,20 @@ export default class BaseLevel extends Phaser.Scene {
       this.mission.updateProgress("stop");
       this.ui.toast(`⛏ ${it.info.label}! +${it.info.points}`, "#ffd2d2");
       AudioManager.sfx("clean");
+    } else if (action === "report") {
+      // Call the Ocean Patrol: radio waves burst out and the oil spill is logged.
+      const wave = this.add.tileSprite(it.x, it.y - 8, 64, 24, "water_wave").setDepth(5).setAlpha(0.9);
+      this.tweens.add({ targets: wave, scale: 1.9, alpha: 0, duration: 900, onComplete: () => wave.destroy() });
+      this._spawnBurst(it.x, it.y, "bubble_particle", 12);
+      this._spawnBurst(it.x, it.y, "sparkle", 8);
+      const res = this.score.awardGoodAction(it.info.points || ACTION_POINTS.report, "report");
+      this.hud.floatScore(it.x, it.y, `+${res.awarded}`, "#f2d53f");
+      this.hud.setCombo(res.active, res.combo);
+      this.mission.updateProgress("report");
+      this.ui.toast(`📡 ${it.info.label}! +${it.info.points}`, "#f2d53f");
+      this.notifications.notify("+Oil Spill Reported to the Ocean Patrol", { color: "#f2d53f", icon: "comm_device" });
+      AudioManager.sfx("radio");
+      if (this.onOilSpillReported) this.onOilSpillReported();
     }
 
     this._saveCheckpoint();
@@ -941,10 +988,14 @@ export default class BaseLevel extends Phaser.Scene {
   }
 
   _registerSigns() {
-    const sb = getSignboard(SIGN_TOPIC[this.levelConfig.key]);
-    if (!sb) return;
-    const pts = this._samplePositions(3, 340);
-    pts.forEach((p) => {
+    const lvl = this.levelConfig;
+    const topics = lvl.signs && lvl.signs.length ? lvl.signs : [SIGN_TOPIC[lvl.key]];
+    const boards = topics.map((t) => getSignboard(t)).filter(Boolean);
+    if (!boards.length) return;
+    const pts = this._samplePositions(boards.length, 300);
+    boards.forEach((sb, i) => {
+      const p = pts[i];
+      if (!p) return;
       const img = this.add.image(p.x, p.y, "sign").setDepth(5);
       this.interaction.add({
         x: p.x,
