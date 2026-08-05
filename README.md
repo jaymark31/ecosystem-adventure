@@ -81,9 +81,13 @@ then open <http://localhost:8080>.
 ### Option 2 — Just open the file
 
 Double-click `index.html`. Phaser 3.60 is included locally in
-`assets/lib/phaser.min.js` (with a CDN fallback). Chromium blocks ES-module
-loading over `file://`, so `index.html` automatically switches to the
-pre-built classic bundle in `assets/bundle.js` when opened directly from disk.
+`assets/lib/phaser.min.js` (with a CDN fallback).
+
+`index.html` loads the game as a single classic script,
+`assets/bundle.js`. This works everywhere — double-clicked from disk
+(`file://`), hosted on any static site, or behind any cache — because there
+are no ES modules to mix or block. To load the ES modules instead (development),
+open `index.html?dev` (e.g. `http://localhost:8080/?dev`).
 
 `assets/bundle.js` is generated from the source modules — after editing game
 code, regenerate it with:
@@ -135,12 +139,12 @@ host (GitHub Pages, Netlify, etc.).
 
 ```
 ecosystem-adventure/
-├── index.html              # HTML entry (loads Phaser + main.js, bundle for file://)
+├── index.html              # HTML entry (loads Phaser + bundle.js; ?dev = ES modules)
 ├── style.css               # host page styling
 ├── main.js                 # Phaser.Game config + scene registry
 ├── package.json
 ├── assets/
-│   ├── bundle.js           # generated single-file fallback (npm run bundle)
+│   ├── bundle.js           # generated single-file build (npm run bundle)
 │   └── lib/phaser.min.js   # local Phaser 3.60.0
 ├── scripts/
 │   ├── GameState.js        # shared persistent + run state
@@ -168,7 +172,7 @@ ecosystem-adventure/
 │   ├── check.js            # dev: syntax checker
 │   ├── smoke.js            # dev: logic smoke tests
 │   ├── flow.js             # dev: end-to-end headless browser test
-│   ├── bundle.js           # dev: builds assets/bundle.js for file:// play
+│   ├── bundle.js           # dev: builds assets/bundle.js from the source modules
 │   └── verify_*.js         # dev: per-feature headless browser tests
 └── scenes/
     ├── BootScene.js        # generates assets + loading screen

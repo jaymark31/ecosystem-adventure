@@ -29,12 +29,14 @@
     }
   </script>
   <script>
-    // Chromium blocks ES-module loading over file:// (CORS), so a game opened
-    // straight from disk uses the generated classic-script bundle instead.
-    if (location.protocol === "file:") {
-      document.write('<script src="assets/bundle.js"><\/script>');
-    } else {
+    // Load the game as a single classic script by default: it works everywhere
+    // (file://, any static host, any cache state) and never mixes partially
+    // cached ES modules. Append ?dev to the URL to load the ES modules instead.
+    const useDevModules = new URLSearchParams(location.search).has("dev");
+    if (useDevModules) {
       document.write('<script type="module" src="main.js"><\/script>');
+    } else {
+      document.write('<script src="assets/bundle.js"><\/script>');
     }
   </script>
 </body>
