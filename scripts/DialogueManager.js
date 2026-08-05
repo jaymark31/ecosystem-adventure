@@ -35,6 +35,7 @@ export default class DialogueManager {
     this._full = "";
     this._shown = 0;
     this._charTimer = 0;
+    this.finalLabel = null;
   }
 
   get isOpen() {
@@ -51,6 +52,7 @@ export default class DialogueManager {
     this.lines = config.lines && config.lines.length ? config.lines.slice() : ["..."];
     this.index = 0;
     this.onClose = config.onClose || null;
+    this.finalLabel = config.finalButtonLabel || null;
     this._build({ name: config.name || "???", textureKey: config.textureKey || null });
     this.open = true;
     this._startLine(0);
@@ -94,6 +96,7 @@ export default class DialogueManager {
     if (!this.open) return;
     this.open = false;
     this.typing = false;
+    this.finalLabel = null;
     if (this.layer) {
       this.layer.destroy(true);
       this.layer = null;
@@ -139,7 +142,7 @@ export default class DialogueManager {
   _updateButton() {
     if (!this.nextBtn || !this.nextBtn.active) return;
     const isLast = this.index >= this.lines.length - 1;
-    this.nextBtn._label.setText(isLast ? "Close" : "Next ▸");
+    this.nextBtn._label.setText(isLast ? (this.finalLabel || "Close") : "Next ▸");
   }
 
   // ------------------------------------------------------------------

@@ -1374,6 +1374,277 @@ function drawConfetti(g, color) {
 }
 
 // ---------------------------------------------------------------------
+// Grassland animals & props (Prompt 12)
+// ---------------------------------------------------------------------
+function drawRabbit(g, f) {
+  g.clear();
+  const dy = f === 1 ? -1 : 0;
+  g.fillStyle(0x000000, 0.15);
+  g.fillEllipse(16, 29, 16, 4);
+  // ears
+  g.fillStyle(0xc8c2b4);
+  g.fillRoundedRect(12, 7 + dy, 3, 10, 1.5);
+  g.fillRoundedRect(17, 7 + dy, 3, 10, 1.5);
+  g.fillStyle(0xffb3c0);
+  g.fillRect(12.5, 9 + dy, 1.5, 7);
+  g.fillRect(17.5, 9 + dy, 1.5, 7);
+  // head
+  g.fillStyle(0xc8c2b4);
+  g.fillCircle(14, 15 + dy, 4.2);
+  g.fillStyle(0x1b1b1b);
+  g.fillCircle(13, 15 + dy, 0.8);
+  g.fillStyle(0xff9fb0);
+  g.fillCircle(15.5, 16.5 + dy, 1.2);
+  // body
+  g.fillStyle(0xc8c2b4);
+  g.fillEllipse(16, 22 + dy, 11, 7);
+  // tail
+  g.fillStyle(0xf7f1e3);
+  g.fillCircle(24, 21 + dy, 2.5);
+  // feet
+  g.fillStyle(0xb0a896);
+  g.fillEllipse(13, 27 + dy, 3, 2);
+  g.fillEllipse(19, 27 + dy, 3, 2);
+}
+
+function drawBison(g, f) {
+  g.clear();
+  const dy = f === 1 ? -1 : 0;
+  g.fillStyle(0x000000, 0.15);
+  g.fillEllipse(16, 29, 20, 5);
+  // legs
+  g.fillStyle(0x5d4222);
+  g.fillRect(10, 25 + dy, 3, 5);
+  g.fillRect(19, 25 + dy, 3, 5);
+  // body
+  g.fillStyle(0x7a5a34);
+  g.fillEllipse(16, 21 + dy, 18, 11);
+  // hump
+  g.fillStyle(0x6b4d2b);
+  g.fillEllipse(15, 13 + dy, 11, 7);
+  // head
+  g.fillStyle(0x6b4d2b);
+  g.fillEllipse(6, 18 + dy, 7, 6);
+  g.fillStyle(0x1b1b1b);
+  g.fillCircle(5, 17 + dy, 1.1);
+  // horns
+  g.fillStyle(0xd8d2c4);
+  g.fillTriangle(9, 14 + dy, 12, 10 + dy, 13, 15 + dy);
+  g.fillTriangle(3, 15 + dy, 5, 11 + dy, 8, 15 + dy);
+  // shaggy beard
+  g.fillStyle(0x5d4222);
+  g.fillTriangle(8, 21 + dy, 3, 19 + dy, 6, 25 + dy);
+}
+
+function drawButterfly(g, f) {
+  g.clear();
+  const dy = f === 1 ? -1 : 0;
+  g.fillStyle(0x000000, 0.12);
+  g.fillEllipse(16, 28, 8, 2);
+  // wings
+  g.fillStyle(0xff9fd0);
+  g.fillEllipse(12, 18 + dy, 7, 5);
+  g.fillEllipse(20, 18 + dy, 7, 5);
+  g.fillStyle(0xff6fb5);
+  g.fillEllipse(12, 20 + dy, 4, 3);
+  g.fillEllipse(20, 20 + dy, 4, 3);
+  // body
+  g.fillStyle(0x4a2f1b);
+  g.fillEllipse(16, 18 + dy, 2, 7);
+  g.fillStyle(0x1b1b1b);
+  g.fillCircle(16, 15 + dy, 0.8);
+}
+
+function drawTallGrass(g) {
+  g.clear();
+  g.fillStyle(0x6fae3f);
+  g.fillTriangle(16, 31, 9, 8, 12, 2);
+  g.fillTriangle(16, 31, 23, 8, 20, 2);
+  g.fillStyle(0x4f9e5c);
+  g.fillTriangle(16, 31, 14, 12, 15, 5);
+  g.fillTriangle(16, 31, 18, 12, 17, 5);
+  g.fillStyle(0xf2d53f);
+  g.fillCircle(11, 9, 1.6);
+  g.fillCircle(21, 10, 1.6);
+}
+
+function drawNest(g, broken) {
+  g.clear();
+  if (broken) {
+    g.fillStyle(0x6b4a24);
+    g.fillEllipse(16, 25, 16, 7);
+    g.fillStyle(0x5a3c1c);
+    g.fillEllipse(16, 23, 12, 5);
+    // broken pieces
+    g.fillStyle(0x8a6a3a);
+    g.fillTriangle(11, 18, 8, 13, 13, 16);
+    g.fillTriangle(20, 17, 23, 12, 21, 16);
+    // cracked egg on the ground
+    g.fillStyle(0xf7f1e3);
+    g.fillCircle(16, 20, 2.5);
+    g.fillStyle(0xd94f4f, 0.6);
+    g.fillCircle(16, 20, 1);
+  } else {
+    g.fillStyle(0x7a5a30);
+    g.fillEllipse(16, 25, 16, 7);
+    g.fillStyle(0x8a6a3a);
+    g.fillEllipse(16, 23, 13, 6);
+    // eggs
+    g.fillStyle(0xf7f1e3);
+    g.fillCircle(13, 20, 2.6);
+    g.fillCircle(18, 21, 2.6);
+    g.fillStyle(0xff9fd0, 0.5);
+    g.fillCircle(13, 20, 1);
+  }
+}
+
+function drawBurrow(g, collapsed) {
+  g.clear();
+  if (collapsed) {
+    g.fillStyle(0xa58a4a);
+    g.fillEllipse(16, 27, 22, 8);
+    g.fillStyle(0x8a6a3a);
+    g.fillEllipse(16, 25, 16, 6);
+    g.fillStyle(0x5d4222);
+    g.fillEllipse(16, 25, 9, 4);
+    // collapsed dirt
+    g.fillStyle(0xa58a4a);
+    g.fillTriangle(11, 24, 9, 19, 14, 23);
+    g.fillTriangle(21, 24, 23, 19, 18, 23);
+  } else {
+    g.fillStyle(0xa58a4a);
+    g.fillEllipse(16, 27, 22, 8);
+    g.fillStyle(0x8a6a3a);
+    g.fillEllipse(16, 25, 16, 6);
+    // dark cozy entrance
+    g.fillStyle(0x3a2a15);
+    g.fillEllipse(16, 25, 8, 3);
+    g.fillStyle(0x4a2f1b);
+    g.fillCircle(13, 25, 1.3);
+    g.fillCircle(19, 25, 1.3);
+  }
+}
+
+function drawTower(g) {
+  g.clear();
+  // legs
+  g.fillStyle(0x6b3f1d);
+  g.fillRect(7, 17, 4, 13);
+  g.fillRect(21, 17, 4, 13);
+  g.fillRect(12, 8, 4, 12);
+  g.fillRect(16, 8, 4, 12);
+  // platform
+  g.fillStyle(0x8a5a2b);
+  g.fillRect(5, 14, 22, 3);
+  // rails
+  g.fillStyle(0x6b3f1d);
+  g.fillRect(5, 6, 3, 8);
+  g.fillRect(24, 6, 3, 8);
+  g.fillRect(4, 4, 24, 2);
+  // small flag
+  g.fillStyle(0xd94f4f);
+  g.fillTriangle(29, 4, 29, 11, 32, 7);
+}
+
+function drawFence(g) {
+  g.clear();
+  g.fillStyle(0x6b3f1d);
+  g.fillRect(2, 11, 28, 3);
+  g.fillRect(2, 20, 28, 3);
+  g.fillRect(5, 5, 3, 21);
+  g.fillRect(14, 5, 3, 21);
+  g.fillRect(24, 5, 3, 21);
+}
+
+function drawTracks(g) {
+  g.clear();
+  g.fillStyle(0x3a2a15, 0.75);
+  g.fillCircle(11, 14, 2.6);
+  g.fillCircle(18, 14, 2.6);
+  g.fillCircle(13, 19, 2.2);
+  g.fillCircle(16, 19, 2.2);
+  g.fillEllipse(14.5, 10, 4, 3);
+}
+
+function drawPlantSample(g) {
+  g.clear();
+  g.fillStyle(0xf7f1e3);
+  g.fillRoundedRect(8, 6, 16, 20, 2);
+  g.fillStyle(0xd8d2c4);
+  g.fillRect(8, 6, 3, 20);
+  g.fillStyle(0x4f9e5c);
+  g.fillEllipse(17, 16, 6, 9);
+  g.fillRect(17, 16, 2, 2);
+  g.fillStyle(0x6fae3f);
+  g.fillCircle(14, 13, 1.5);
+  g.fillCircle(20, 19, 1.5);
+}
+
+function drawNativePlantKit(g) {
+  g.clear();
+  g.fillStyle(0xa58a4a);
+  g.fillRoundedRect(7, 17, 18, 12, 3);
+  g.fillStyle(0x8a6a3a);
+  g.fillRect(7, 17, 18, 3);
+  g.fillStyle(0x6b4a24);
+  g.fillRoundedRect(14, 11, 4, 7, 2);
+  // sprout
+  g.fillStyle(0x4f9e5c);
+  g.fillEllipse(11, 11, 5, 3);
+  g.fillEllipse(21, 11, 5, 3);
+}
+
+function drawHabitatRepairKit(g) {
+  g.clear();
+  g.fillStyle(0x6b3f1d);
+  g.fillRoundedRect(6, 17, 20, 12, 3);
+  g.fillStyle(0x8a5a2b);
+  g.fillRect(6, 17, 20, 3);
+  g.fillStyle(0xd94f4f);
+  g.fillRect(14, 10, 4, 8);
+  g.fillStyle(0xf2d53f);
+  g.fillCircle(16, 9, 2.5);
+  g.fillStyle(0xd8d2c4);
+  g.fillRect(9, 21, 4, 2);
+  g.fillRect(19, 22, 4, 2);
+}
+
+function drawBinoculars(g) {
+  g.clear();
+  g.fillStyle(0x2f7fb5);
+  g.fillRoundedRect(4, 12, 11, 8, 2);
+  g.fillRoundedRect(17, 12, 11, 8, 2);
+  g.fillStyle(0x1b4f73);
+  g.fillRoundedRect(6, 14, 7, 4, 1.5);
+  g.fillRoundedRect(19, 14, 7, 4, 1.5);
+  g.fillStyle(0x2f7fb5);
+  g.fillRect(14, 14, 4, 4);
+  g.fillStyle(0x2b2b2b);
+  g.fillCircle(9.5, 16, 2.5);
+  g.fillCircle(22.5, 16, 2.5);
+  g.fillStyle(0x8fd8f0, 0.6);
+  g.fillCircle(9.5, 16, 1.2);
+  g.fillCircle(22.5, 16, 1.2);
+}
+
+function drawWindStreak(g) {
+  g.clear();
+  g.fillStyle(0xffffff, 0.4);
+  g.fillRoundedRect(0, 14, 48, 4, 2);
+  g.fillStyle(0xffffff, 0.28);
+  g.fillRoundedRect(20, 9, 30, 3, 1.5);
+}
+
+function drawDustParticle(g) {
+  g.clear();
+  g.fillStyle(0xd8c9a3, 0.6);
+  g.fillCircle(6, 6, 3);
+  g.fillStyle(0xcbb77e, 0.5);
+  g.fillCircle(3, 3, 2);
+  g.fillCircle(9, 8, 1.5);
+}
+
+// ---------------------------------------------------------------------
 // Ground tiles (one draw function per theme per index)
 // ---------------------------------------------------------------------
 function tileBase(g, color, color2) {
@@ -1543,7 +1814,7 @@ export default class TextureFactory {
     });
 
     // ----- Animals -----------------------------------------------------
-    const animals = { fox: drawFox, turtle: drawTurtle, deer: drawDeer, bird: drawBird, lynx: drawLynx };
+    const animals = { fox: drawFox, turtle: drawTurtle, deer: drawDeer, bird: drawBird, lynx: drawLynx, rabbit: drawRabbit, bison: drawBison };
     for (const [name, fn] of Object.entries(animals)) {
       for (let f = 0; f < 2; f++) tex(scene, `${name}_${f}`, 32, 32, (g) => fn(g, f));
     }
@@ -1551,6 +1822,8 @@ export default class TextureFactory {
     for (const [name, fn] of Object.entries({ fish: drawFish, seabird: drawSeabird, crab: drawCrab })) {
       for (let f = 0; f < 2; f++) tex(scene, `${name}_${f}`, 32, 32, (g) => fn(g, f));
     }
+    // Grassland ambient life (butterflies flutter, single frame + flips via scale)
+    tex(scene, "butterfly", 32, 32, (g) => drawButterfly(g, 0));
     // Single-frame aliases used when an animal is freed from a cage
     // (the rescue system references these keys directly).
     for (const name of Object.keys(animals)) tex(scene, name, 32, 32, (g) => animals[name](g, 0));
@@ -1565,6 +1838,7 @@ export default class TextureFactory {
       cage_deer: (g) => drawCageAnimal(g, (gg) => { drawDeer(gg, 0); }),
       cage_bird: (g) => drawCageAnimal(g, (gg) => { drawBird(gg, 0); }),
       cage_lynx: (g) => drawCageAnimal(g, (gg) => { drawLynx(gg, 0); }),
+      cage_rabbit: (g) => drawCageAnimal(g, (gg) => { drawRabbit(gg, 0); }),
       cage_fish: (g) => drawCageAnimal(g, (gg) => { drawFish(gg, 0); }),
       cage_seabird: (g) => drawCageAnimal(g, (gg) => { drawSeabird(gg, 0); }),
     };
@@ -1610,6 +1884,20 @@ export default class TextureFactory {
     tex(scene, "journal", 32, 32, drawJournal);
     tex(scene, "photo", 32, 32, drawPhoto);
 
+    // ----- Grassland tools & props (Prompt 12) -------------------------
+    tex(scene, "native_plant_kit", 32, 32, drawNativePlantKit);
+    tex(scene, "habitat_repair_kit", 32, 32, drawHabitatRepairKit);
+    tex(scene, "binoculars", 32, 32, drawBinoculars);
+    tex(scene, "tallgrass", 32, 32, drawTallGrass);
+    tex(scene, "nest", 32, 32, (g) => drawNest(g, false));
+    tex(scene, "nest_broken", 32, 32, (g) => drawNest(g, true));
+    tex(scene, "burrow", 32, 32, (g) => drawBurrow(g, false));
+    tex(scene, "burrow_collapsed", 32, 32, (g) => drawBurrow(g, true));
+    tex(scene, "tower", 32, 32, drawTower);
+    tex(scene, "fence", 32, 32, drawFence);
+    tex(scene, "tracks", 32, 32, drawTracks);
+    tex(scene, "plant_sample", 32, 32, drawPlantSample);
+
     // ----- Interactable props (Prompt 8) --------------------------------
     tex(scene, "sign", 32, 32, drawSign);
     tex(scene, "bin", 32, 32, drawBin);
@@ -1634,6 +1922,8 @@ export default class TextureFactory {
     tex(scene, "npc_sam", 32, 32, (g) => drawNpc(g, { hat: "cowboy", hatColor: 0x8a5a2b, shirt: 0xf4a261, hair: 0x2b2b2b, hairColor: 0x2b2b2b, face: 0xe8b58a }));
     tex(scene, "npc_wren", 32, 32, (g) => { drawBird(g, 0); });
     tex(scene, "npc_oak", 32, 32, drawWiseTree);
+    tex(scene, "npc_farmer", 32, 32, (g) => drawNpc(g, { hat: "flat", hatColor: 0xd9b45c, shirt: 0x3a8c3f, hair: 0x5a3a1e, hairColor: 0x5a3a1e, face: 0xe8b58a }));
+    tex(scene, "npc_guide", 32, 32, (g) => drawNpc(g, { hat: "cowboy", hatColor: 0x4a7d3a, shirt: 0xf2d53f, hair: 0x4a2f1b, hairColor: 0x4a2f1b, face: 0xf2c894 }));
     tex(scene, "npc_biologist", 32, 32, (g) => drawNpc(g, { hat: "flat", hatColor: 0x2f7fb5, shirt: 0xf7f1e3, hair: 0x8a5a2b, hairColor: 0x8a5a2b, face: 0xf2c894, accessory: "glasses" }));
     tex(scene, "npc_lifeguard", 32, 32, (g) => drawNpc(g, { hat: "flat", hatColor: 0xd94f4f, shirt: 0xd94f4f, hair: 0x2b2b2b, hairColor: 0x2b2b2b, face: 0xe8b58a }));
     tex(scene, "npc_fisher", 32, 32, (g) => drawNpc(g, { hat: "flat", hatColor: 0x2e7d52, shirt: 0x2f7fb5, hair: 0x5a3a1e, hairColor: 0x5a3a1e, face: 0xe8b58a }));
@@ -1679,6 +1969,8 @@ export default class TextureFactory {
     tex(scene, "snow_particle", 12, 12, drawSnowParticle);
     tex(scene, "rain_particle", 12, 12, drawRainParticle);
     tex(scene, "bubble_particle", 12, 12, drawBubbleParticle);
+    tex(scene, "dust_particle", 12, 12, drawDustParticle);
+    tex(scene, "wind_streak", 64, 24, drawWindStreak);
     tex(scene, "water_wave", 64, 32, drawWaveTile);
     const confettiColors = [0xf2d53f, 0x2e8b57, 0x2f7fb5, 0xd94f4f, 0xf4a261, 0x7cc98a];
     confettiColors.forEach((c, i) => tex(scene, `confetti_${i}`, 12, 12, (g) => drawConfetti(g, c)));

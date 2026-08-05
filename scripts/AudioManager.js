@@ -243,6 +243,23 @@ export default class AudioManager {
         this.noise(0.35, 0.25, "lowpass", 700);
         this.tone(220, 0.25, "sine", 0.12, 90, 0.03);
         break;
+      case "wind":
+        this.noise(0.9, 0.08, "bandpass", 400);
+        this.noise(1.4, 0.05, "highpass", 1200, 0.2);
+        break;
+      case "bird":
+        this.tone(2400, 0.06, "sine", 0.12, 3000);
+        this.tone(2000, 0.05, "sine", 0.1, 2600, 0.08);
+        this.tone(2800, 0.09, "sine", 0.1, 3400, 0.15);
+        break;
+      case "insect":
+        this.tone(4400, 0.3, "square", 0.035, 4400);
+        this.tone(4800, 0.3, "square", 0.025, 4800, 0.06);
+        break;
+      case "animal":
+        this.tone(330, 0.25, "triangle", 0.16, 260);
+        this.tone(220, 0.3, "triangle", 0.12, 180, 0.2);
+        break;
       default:
         break;
     }

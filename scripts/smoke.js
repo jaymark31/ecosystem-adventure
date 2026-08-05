@@ -56,7 +56,7 @@ for (const lvl of LEVELS) {
   ok(Array.isArray(lvl.enemies) && lvl.enemies.length, `${lvl.key}: enemies`);
   ok(typeof lvl.world.w === "number" && typeof lvl.world.h === "number", `${lvl.key}: world size`);
   for (const o of lvl.objectives) {
-    ok(["collect", "plant", "rescue", "clean", "remove", "stop", "report"].includes(o.type), `${lvl.key}.${o.key}: valid type`);
+    ok(["collect", "plant", "rescue", "clean", "remove", "stop", "report", "repair"].includes(o.type), `${lvl.key}.${o.key}: valid type`);
     ok(typeof o.baseTarget === "number" && o.baseTarget > 0, `${lvl.key}.${o.key}: baseTarget`);
   }
 }
@@ -145,6 +145,13 @@ ok(im2.count("trash_bag") === 1, "trash bag granted for trash level");
 ok(im2.count("tree_seed") >= 5, "tree seeds granted for plant level");
 ok(im2.count("rescue_kit") >= 3, "rescue kit granted for rescue level");
 ok(GameState.selectedTool === "trash_bag", "auto-selects first tool");
+// grantStartingTools based on grassland objectives (remove/plant/rescue/repair)
+GameState.resetRun();
+const im3 = new InventoryManager();
+im3.grantStartingTools(LEVELS.find((l) => l.key === "grassland"));
+ok(im3.count("native_plant_kit") >= 8, "native plant kit granted for grassland plant level");
+ok(im3.count("habitat_repair_kit") >= 9, "habitat repair kit covers rescue + repair targets");
+ok(im3.count("binoculars") === 1, "binoculars granted via bonusTools");
 
 console.log("[5c] InteractiveContent (signboards & text helpers)");
 ok(getSignboard("forests") !== null && getSignboard("recycling") !== null, "known topics resolve");

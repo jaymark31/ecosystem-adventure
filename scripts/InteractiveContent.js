@@ -35,6 +35,33 @@ export const SIGNBOARDS = {
       "Invasive vines can choke out the native plants that herds and insects need.",
     ],
   },
+  foodchains: {
+    title: "Grassland Food Chains",
+    color: "#f2d53f",
+    lines: [
+      "Energy flows through the meadow: grass → grazing herd → predator.",
+      "Break one link and the whole chain wobbles — lose the grass and the herds go hungry.",
+      "Everything, from the tiniest beetle to the tallest predator, depends on the sun's energy.",
+    ],
+  },
+  native_invasive: {
+    title: "Native vs Invasive Species",
+    color: "#7cc98a",
+    lines: [
+      "Native species evolved with their home and keep it in balance.",
+      "Invasive species arrive without natural enemies and spread fast.",
+      "Invasive plants steal light, water and space — that's why we pull them out.",
+    ],
+  },
+  sustainable_land: {
+    title: "Sustainable Land Management",
+    color: "#c2a35a",
+    lines: [
+      "Grazing, planting and fire control must be balanced so the land can recover.",
+      "Restoring native grasses and mending habitats helps nature heal itself.",
+      "Healthy soil means cleaner air, clean water and food for generations to come.",
+    ],
+  },
   wetlands: {
     title: "Wetlands",
     color: "#9ecfe0",

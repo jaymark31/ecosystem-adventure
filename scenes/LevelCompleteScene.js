@@ -81,7 +81,7 @@ export default class LevelCompleteScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
     this.add
-      .text(w / 2, 116, `${lvl.order}. ${lvl.title} — Restored!`, {
+      .text(w / 2, 116, `${lvl.order}. ${lvl.completeTitle || lvl.title + " — Restored!"}`, {
         fontFamily: FONT,
         fontSize: 24,
         color: "#ffffff",

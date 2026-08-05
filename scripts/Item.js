@@ -67,6 +67,30 @@ export const ITEMS = {
     description: "A waterproof radio that calls the Ocean Patrol.",
     purpose: "Required to report oil spills. Never runs out.",
   },
+  native_plant_kit: {
+    name: "Native Plant Kit",
+    icon: "native_plant_kit",
+    tool: true,
+    consumable: true,
+    description: "Native grass seeds and rich soil for sowing healthy grassland.",
+    purpose: "Required to sow native grasses. Consumed with each planting.",
+  },
+  habitat_repair_kit: {
+    name: "Habitat Repair Kit",
+    icon: "habitat_repair_kit",
+    tool: true,
+    consumable: true,
+    description: "Twine, stakes and soft bedding for mending nests and burrows.",
+    purpose: "Required to free trapped herds and repair habitats. Consumed with each use.",
+  },
+  binoculars: {
+    name: "Binoculars",
+    icon: "binoculars",
+    tool: true,
+    consumable: false,
+    description: "Strong lenses for observing wildlife from a safe distance.",
+    purpose: "Required to observe wildlife from the towers. Never runs out.",
+  },
 
   // ----- Collectibles (non-tools) --------------------------------------
   recyclable: {
@@ -103,6 +127,8 @@ export const TOOL_FOR_ACTION = {
   rescue: "rescue_kit",
   clean: "water_bucket",
   report: "communication_device",
+  repair: "habitat_repair_kit",
+  observe: "binoculars",
 };
 
 /** Returns the item definition, or null for unknown ids (old saves). */

@@ -43,6 +43,7 @@ const PLANT_INFO = {
   tree: { sprout: "sprout", grown: "tree", label: "Plant a tree", inWater: false, points: 20 },
   coral: { sprout: "coral_sprout", grown: "coral", label: "Restore coral", inWater: true, points: 20 },
   grass_seed: { sprout: "grass_sprout", grown: "grass_plant", label: "Sow native seeds", inWater: false, points: 20 },
+  native_grass_seed: { sprout: "grass_sprout", grown: "grass_plant", label: "Sow native grasses", inWater: false, points: 20 },
   lily: { sprout: "lily_sprout", grown: "lily", label: "Plant a water lily", inWater: true, points: 20 },
   pine: { sprout: "sprout", grown: "pine", label: "Plant a mountain pine", inWater: false, points: 20 },
 };
@@ -62,6 +63,8 @@ const ACTION_INFO = {
   remove: { label: "Pull out the invasive plant", points: 15 },
   stop: { label: "Shut down the mining drill", points: 25 },
   report: { label: "Report the oil spill", points: 50 },
+  repair: { label: "Repair the habitat", points: 25 },
+  observe: { label: "Observe wildlife", points: 10 },
 };
 
 const NPC_TEXTURE = {
@@ -693,13 +696,14 @@ export default class BaseLevel extends Phaser.Scene {
       case "treasure":
         this.score.addPoints(points || 10, "collect");
         this.hud.floatScore(px, py, `+${points || 10}`, "#f2d53f");
-        this.ui.toast(`Found: ${item.getData("name") || "Ocean treasure"} (+${points || 10})`, "#f2d53f");
+        this.ui.toast(`Found: ${item.getData("name") || "Hidden treasure"} (+${points || 10})`, "#f2d53f");
+        if (item.getData("encyc")) this.score.unlockEncyclopedia(item.getData("encyc"));
         break;
       case "badge":
         this.score.addPoints(points || 50, "collect");
-        this.score.earnBadge("badge_beachcomber");
+        this.score.earnBadge(item.getData("badgeId") || "badge_beachcomber");
         this.hud.floatScore(px, py, `+${points || 50}`, "#f2d53f");
-        this.ui.toast("Ocean Eco Badge earned!", "#f2d53f");
+        this.ui.toast(`${item.getData("badgeName") || "Eco Badge"} earned!`, "#f2d53f");
         break;
       default: {
         this.score.addPoints(points || 5);
@@ -776,6 +780,23 @@ export default class BaseLevel extends Phaser.Scene {
       const pts = this._samplePositions(n, 500);
       pts.forEach((p) => this._addInteractable(p.x, p.y, "report", ACTION_INFO.report, "radio"));
     }
+
+    // Broken habitats to repair (grassland)
+    if (ix.repair) {
+      const target = this.mission.objectives.find((o) => o.key === "repair");
+      const entries = Array.isArray(ix.repair)
+        ? ix.repair
+        : [{ texture: ix.repair, restored: "nest", label: ACTION_INFO.repair.label, count: target ? target.target + 1 : 4 }];
+      entries.forEach((entry) => {
+        const info = { restored: entry.restored, label: entry.label, points: entry.points || ACTION_INFO.repair.points };
+        const cnt = entry.count || 1;
+        for (let i = 0; i < cnt; i++) {
+          const pts = this._samplePositions(1, 240);
+          if (!pts.length) continue;
+          pts.forEach((p) => this._addInteractable(p.x, p.y, "repair", info, entry.texture));
+        }
+      });
+    }
   }
 
   _addInteractable(x, y, action, info, textureKey) {
@@ -793,6 +814,9 @@ export default class BaseLevel extends Phaser.Scene {
     } else if (action === "report") {
       obj.sprite = this.add.image(x, y, "radio").setDepth(5);
       this.tweens.add({ targets: obj.sprite, y: y - 3, duration: 700, yoyo: true, repeat: -1 });
+    } else if (action === "repair") {
+      obj.sprite = this.add.image(x, y, textureKey).setDepth(5);
+      this.tweens.add({ targets: obj.sprite, angle: 3, duration: 700, yoyo: true, repeat: -1 });
     } else {
       obj.sprite = this.add.image(x, y, textureKey).setDepth(5);
     }
@@ -852,6 +876,7 @@ export default class BaseLevel extends Phaser.Scene {
       this.hud.setCombo(res.active, res.combo);
       this.score.bumpStat("treesPlanted");
       this.mission.updateProgress("plant");
+      this.score.changeHealth(5);
       this.ui.toast(`🌱 ${info.label}! +${info.points}`, "#7cc98a");
       this.notifications.notify("+Tree Successfully Planted", { color: "#7cc98a", icon: "seed" });
       AudioManager.sfx("plant");
@@ -874,6 +899,7 @@ export default class BaseLevel extends Phaser.Scene {
       this.hud.setCombo(res.active, res.combo);
       this.score.bumpStat("animalsRescued");
       this.mission.updateProgress("rescue");
+      this.score.changeHealth(5);
       this.ui.toast(`🐾 ${info.label}! +${info.points}`, "#ffd2f0");
       this.notifications.notify("+Animal Rescued!", { color: "#ffd2f0", icon: "kit" });
       AudioManager.sfx("rescue");
@@ -896,7 +922,25 @@ export default class BaseLevel extends Phaser.Scene {
       this.hud.floatScore(it.x, it.y, `+${res.awarded}`, "#c2e39a");
       this.hud.setCombo(res.active, res.combo);
       this.mission.updateProgress("remove");
+      this.score.changeHealth(5);
       this.ui.toast(`🌿 ${it.info.label}! +${it.info.points}`, "#c2e39a");
+      AudioManager.sfx("clean");
+    } else if (action === "repair") {
+      // Repair a broken habitat: a restored sprite springs up in its place.
+      const info = it.info;
+      this.inventory.remove(requiredTool, 1);
+      const restored = this.add.image(it.x, it.y, info.restored).setDepth(6).setScale(0.5);
+      this.tweens.add({ targets: restored, scale: 1, duration: 700, ease: "Back.easeOut" });
+      this.tweens.add({ targets: restored, angle: 3, duration: 900, yoyo: true, repeat: -1 });
+      this._spawnBurst(it.x, it.y, "sparkle", 10);
+      this._spawnBurst(it.x, it.y, "leaf_particle", 6);
+      const res = this.score.awardGoodAction(info.points || ACTION_POINTS.repair, "repair");
+      this.hud.floatScore(it.x, it.y, `+${res.awarded}`, "#c2e39a");
+      this.hud.setCombo(res.active, res.combo);
+      this.mission.updateProgress("repair");
+      this.score.changeHealth(5);
+      this.ui.toast(`🪺 ${info.label}! +${info.points}`, "#c2e39a");
+      this.notifications.notify("+Habitat Repaired · +5 Eco Health", { color: "#c2e39a", icon: "habitat_repair_kit" });
       AudioManager.sfx("clean");
     } else if (action === "stop") {
       const drill = this.add.image(it.x, it.y, "drill").setDepth(5);
@@ -1375,15 +1419,16 @@ export default class BaseLevel extends Phaser.Scene {
   // INVENTORY TOOL HOTKEYS
   // ==================================================================
   _handleToolHotkeys() {
-    const map = [
-      ["ONE", "trash_bag"],
-      ["TWO", "tree_seed"],
-      ["THREE", "rescue_kit"],
-      ["FOUR", "water_bucket"],
-    ];
-    for (const [key, id] of map) {
-      if (Phaser.Input.Keyboard.JustDown(this.keys[key])) {
-        this._selectTool(id);
+    const keyIds = ["ONE", "TWO", "THREE", "FOUR"];
+    const legacy = { trash: "trash_bag", plant: "tree_seed", rescue: "rescue_kit", clean: "water_bucket", report: "communication_device" };
+    const tools = [];
+    (this.levelConfig.objectives || []).forEach((o) => {
+      const t = o.tool || legacy[o.key] || TOOL_FOR_ACTION[o.type];
+      if (t && ITEMS[t] && tools.indexOf(t) === -1) tools.push(t);
+    });
+    for (let i = 0; i < keyIds.length && i < tools.length; i++) {
+      if (Phaser.Input.Keyboard.JustDown(this.keys[keyIds[i]])) {
+        this._selectTool(tools[i]);
         return;
       }
     }

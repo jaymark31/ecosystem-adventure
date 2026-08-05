@@ -245,36 +245,123 @@ export const LEVELS = [
     sceneKey: "GrasslandScene",
     order: 3,
     title: "The Golden Grassland",
+    completeTitle: "Grassland Restored!",
     subtitle: "Level 3",
     bgColor: "#bfe3a8",
     groundTheme: "grassland",
-    learn: ["Food chains", "Grassland ecosystems", "Habitat conservation"],
+    healthLabel: "GRASSLAND HEALTH",
+    learn: ["Grassland ecosystems", "Food chains", "Native vs invasive species", "Biodiversity", "Sustainable land management"],
     intro:
-      "Invasive vines are choking the savanna. Grazing herds are trapped and " +
-      "the native grasses are disappearing. Bring back the balance of this grassland!",
+      "Invasive plants are crowding out the native grasses, grazing animals are in " +
+      "danger and their homes are falling apart. Rip out the invaders, sow native " +
+      "grasses, protect the herds and repair the nests and burrows!",
     npc: {
       name: "Savanna Sam",
       x: 5,
       y: 4,
       message:
-        "Howdy! Pull out those spiky invasive vines, free the grazing animals " +
-        "from the snares, and sow native seeds on the patches. Keep clear of the wildfire!",
+        "Howdy, Eco Ranger! Rip out those spiky invasive weeds, sow native grasses " +
+        "with your Native Plant Kit, free the grazing herds and rebuild the broken " +
+        "nests and burrows with the Habitat Repair Kit. Spot wildlife with your " +
+        "binoculars from the towers — and put out any small grass fires you find!",
     },
-    world: { w: 3200, h: 2000 },
+    world: { w: 3200, h: 3000 },
     objectives: [
-      { key: "remove", label: "Remove invasive plants", baseTarget: 12, type: "remove", icon: "vine", points: 15 },
-      { key: "plant", label: "Restore native grasses", baseTarget: 10, type: "plant", icon: "grass", points: 20 },
-      { key: "rescue", label: "Protect grazing animals", baseTarget: 3, type: "rescue", icon: "deer", points: 40 },
+      {
+        key: "remove",
+        title: "Remove Invasive Plants",
+        label: "Remove invasive plants",
+        baseTarget: 10,
+        type: "remove",
+        icon: "invasive",
+        points: 15,
+        reward: 150,
+      },
+      {
+        key: "plant",
+        title: "Plant Native Grasses",
+        label: "Sow native grasses",
+        baseTarget: 8,
+        type: "plant",
+        icon: "grass",
+        points: 20,
+        reward: 180,
+        tool: "native_plant_kit",
+        startingQty: 10,
+      },
+      {
+        key: "rescue",
+        title: "Protect Grazing Animals",
+        label: "Protect grazing animals",
+        baseTarget: 5,
+        type: "rescue",
+        icon: "deer",
+        points: 30,
+        reward: 200,
+        tool: "habitat_repair_kit",
+        startingQty: 12,
+      },
+      {
+        key: "repair",
+        title: "Repair Animal Habitats",
+        label: "Repair animal habitats",
+        baseTarget: 4,
+        type: "repair",
+        icon: "nest",
+        points: 25,
+        reward: 150,
+        tool: "habitat_repair_kit",
+        startingQty: 8,
+      },
     ],
+    bonusTools: [{ id: "binoculars", qty: 1 }],
     pickups: [],
-    interactables: { plant: "grass_seed", rescue: "cage_deer", remove: "vine" },
+    interactables: {
+      plant: "native_grass_seed",
+      rescue: [
+        { texture: "cage_deer", free: "deer", label: "Free the trapped deer", points: 30, count: 3 },
+        { texture: "cage_rabbit", free: "rabbit", label: "Free the trapped rabbit", points: 30, count: 3 },
+      ],
+      remove: "invasive",
+      repair: [
+        { texture: "nest_broken", restored: "nest", label: "Repair the bird nest", points: 25, count: 2 },
+        { texture: "burrow_collapsed", restored: "burrow", label: "Rebuild the rabbit burrow", points: 25, count: 2 },
+      ],
+    },
+    signs: ["grasslands", "foodchains", "native_invasive", "biodiversity", "sustainable_land"],
+    npcs: [
+      {
+        name: "Researcher River",
+        texture: "npc_biologist",
+        message:
+          "I'm studying how deep grass roots lock away carbon. Every native grass " +
+          "you sow stores a little more carbon in the soil — that's how a healthy " +
+          "grassland helps cool the whole planet.",
+      },
+      {
+        name: "Farmer Fern",
+        texture: "npc_farmer",
+        message:
+          "Invasive weeds crowd out the native grass my grazing animals need. Pull " +
+          "them out and mend the fences and shelters — a healthy pasture feeds " +
+          "everyone, people and herds alike!",
+      },
+      {
+        name: "Guide Gaia",
+        texture: "npc_guide",
+        message:
+          "Look for animal tracks and rare flowers as you roam. Climb the observation " +
+          "towers and use your binoculars to spot species across the plains — every " +
+          "creature here has its own story to tell.",
+      },
+    ],
     enemies: [
       { type: "fire", count: 2, speed: 55, range: 300 },
       { type: "vine", count: 2, speed: 40, range: 280 },
     ],
     ambience: "wind",
     music: "grassland",
-    particles: "petals",
+    particles: "leaves",
     fact: "Grasslands are home to lions, elephants, bison and billions of grazing animals — and their deep roots store huge amounts of carbon.",
   },
   {
@@ -503,6 +590,12 @@ export const QUIZ_BANK = {
       answer: 0,
       explain: "Conserving intact grassland and controlling invaders protects the species that live there.",
     },
+    {
+      q: "Why is biodiversity important for a grassland?",
+      options: ["Different species make the ecosystem stronger and more resilient", "Only one species should dominate", "Biodiversity makes grass grow slower", "Animals matter more than plants"],
+      answer: 0,
+      explain: "A rich mix of plants and animals keeps the food web stable — if one species struggles, others can fill its role.",
+    },
   ],
   wetland: [
     {
@@ -617,6 +710,10 @@ export const ENCYCLOPEDIA = [
   { id: "watersheds", topic: "Watersheds", img: "droplet", unlock: (gs) => gs.completedLevels.includes("mountain"), text: "The land area that drains rainwater into rivers and lakes — healthy watersheds mean clean water." },
   { id: "erosion", topic: "Soil Erosion", img: "rock", unlock: (gs) => gs.completedLevels.includes("mountain"), text: "When wind and water carry away soil, often after forests are cut or land is mined." },
   { id: "sustainability", topic: "Sustainable Living", img: "metal", unlock: () => true, text: "Meeting today's needs without harming the ability of future generations to meet theirs." },
+  { id: "grasslandtracks", topic: "Animal Tracking", img: "tracks", unlock: () => true, text: "Tracks tell the story of a meadow — every hoof mark and paw print reveals which animals passed by and what they were doing." },
+  { id: "nativespecies", topic: "Native Grassland Species", img: "grass", unlock: () => true, text: "Native grasses and wildflowers are perfectly adapted to their home — they feed grazing herds, shelter insects and hold the soil with deep roots." },
+  { id: "grasslandwildflowers", topic: "Grassland Wildflowers", img: "flower1", unlock: () => true, text: "Wildflowers are the grassland's jewel — their pollen and nectar feed the bees and butterflies that help every plant reproduce." },
+  { id: "grasslandhealth", topic: "Grassland Health", img: "nest", unlock: () => true, text: "A healthy grassland has diverse plants, thriving herds and nests full of chicks. Restoring habitats and controlling invaders keeps it in balance." },
 ];
 
 // ---------------------------------------------------------------------

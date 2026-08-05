@@ -34,6 +34,8 @@ export const ACTION_POINTS = {
   stop: 25,
   remove: 15,
   report: 50,
+  repair: 25,
+  observe: 10,
   sign: 5,
   mission: 100,
   wrong: -10,

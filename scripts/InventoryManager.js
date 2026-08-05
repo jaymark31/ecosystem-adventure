@@ -121,6 +121,9 @@ export default class InventoryManager {
       const qty = o.tool ? o.startingQty || 1 : legacy[o.key][1];
       grants[tool] = Math.max(grants[tool] || 0, qty);
     });
+    (levelConfig.bonusTools || []).forEach((t) => {
+      if (t && t.id) grants[t.id] = Math.max(grants[t.id] || 0, t.qty || 1);
+    });
     Object.entries(grants).forEach(([id, qty]) => this.ensure(id, qty));
     if (!GameState.selectedTool || !this.has(GameState.selectedTool)) {
       const first = this.list().find((e) => e.item.tool);
