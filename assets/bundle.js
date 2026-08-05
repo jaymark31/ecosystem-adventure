@@ -9263,6 +9263,9 @@ class BaseLevel extends Phaser.Scene {
         duration: 800,
         ease: "Back.easeOut",
         onComplete: () => {
+          // The sprout may have been trampled while growing; destroying it
+          // cancels the grow sequence, so bail out instead of touching it.
+          if (!sprout.active) return;
           sprout.setTexture(info.grown);
           sprout.setData("young", false);
           this.youngTrees.remove(sprout);
