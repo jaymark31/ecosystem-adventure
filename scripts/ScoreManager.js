@@ -35,6 +35,7 @@ export const ACTION_POINTS = {
   remove: 15,
   report: 50,
   repair: 25,
+  erosion: 25,
   observe: 10,
   sign: 5,
   mission: 100,
@@ -143,6 +144,11 @@ export default class ScoreManager {
     const def = ACHIEVEMENTS.find((a) => a.id === id);
     if (!def) return;
     GameState.achievements.push(id);
+    if (!GameState.achievementDates[id]) {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      GameState.achievementDates[id] = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
     AudioManager.sfx("achievement");
     // Toast notification is raised by the scene via a callback.
     if (this.onAchievement) this.onAchievement(def);
@@ -163,6 +169,8 @@ export default class ScoreManager {
     if (s.itemsRecycled >= 100) this.unlockAchievement("recycle_100");
     if (ctx.quizPercent === 100) this.unlockAchievement("perfect_quiz");
     if (ctx.timeLeftRatio !== undefined && ctx.timeLeftRatio > 0.6) this.unlockAchievement("speedster");
+    if (ctx.minesStopped >= 3) this.unlockAchievement("mine_stopper");
+    if (ctx.slopesStabilized >= 6) this.unlockAchievement("slope_guardian");
 
     // Per-level achievements
     if (GameState.completedLevels.includes("forest")) this.unlockAchievement("first_forest");

@@ -24,8 +24,20 @@ Eco Health) above 80%!
   in code, so no external asset files are needed
 - **Save & Continue** — progress is stored in your browser (localStorage),
   with mid-level checkpoints
-- **Eco Library** — encyclopedia, achievements, photo gallery and a local leaderboard
-- **Accessibility** — large-text and high-contrast modes, keyboard navigation
+- **Eco Library** — searchable encyclopedia (with categories & progress),
+  achievements with unlock dates, statistics, photo gallery, best-scores table
+  and a credits screen
+- **Accessibility** — large-text, high-contrast, reduced-motion and
+  colorblind-palette modes, on-screen subtitles for audio cues, keyboard
+  navigation with focus states
+- **Expanded settings** — Master / Music / SFX volume sliders, graphics-quality
+  presets (Low / Medium / High) and audio-driven gameplay tweaks, all persisted
+- **Presentation Mode** 🎓 — one-click demo mode: everything unlocked with
+  artificial starting score/health, progress never saved or overwritten
+- **Polished loading screen** — animated globe logo, tweened progress bar and
+  cycling eco-facts while textures are generated
+- **Save & error hardening** — versioned saves, corruption-safe loading, a
+  full-screen error overlay with reload, and responsive scaling (480→1920 wide)
 - **Win condition** — finish all 5 levels, score ≥80% on every quiz, keep
   overall Eco Health ≥80% → **Eco Ranger Certificate**
 
@@ -89,11 +101,16 @@ npm run flow    # end-to-end headless browser test (needs Chrome/Edge + npm inst
   all five level scenes. Screenshots are saved to `flow-shots/` (gitignored).
 - `npm run verify:hud` checks HUD, health milestones, scoring and pause in a
   live headless browser session.
+- `npm run verify:grassland` / `verify:wetland` / `verify:mountain` boot the
+  named ecosystem directly and check its level-specific content: tools,
+  objectives, extra NPCs, wildlife, signboards, random events and unique
+  mechanics (e.g. drone-gated mining near overlooks in the mountains).
 - `node scripts/verify_touch.js` runs the same style of checks under a mobile
   (touch) viewport: virtual joystick movement, Action / Inventory / Pause
   buttons, and control repositioning after rotation.
-- `flow.js` needs the `puppeteer-core` devDependency (`npm install`) and a
-  local Chrome/Edge; it auto-detects the browser, or set `BROWSER_PATH`.
+- `flow.js` / the `verify:*` scripts need the `puppeteer-core` devDependency
+  (`npm install`) and a local Chrome/Edge; they auto-detect the browser, or
+  set `BROWSER_PATH`.
 
 ---
 
@@ -141,7 +158,8 @@ ecosystem-adventure/
 │   ├── UI.js               # HUD, minimap, toasts, pause menu
 │   ├── check.js            # dev: syntax checker
 │   ├── smoke.js            # dev: logic smoke tests
-│   └── flow.js             # dev: end-to-end headless browser test
+│   ├── flow.js             # dev: end-to-end headless browser test
+│   └── verify_*.js         # dev: per-feature headless browser tests
 └── scenes/
     ├── BootScene.js        # generates assets + loading screen
     ├── MainMenuScene.js    # title screen & navigation
@@ -192,12 +210,24 @@ quiz**, and keeping **overall Eco Health ≥80%**.
 
 ## ⚙ Settings & Accessibility
 
-- Music / SFX volume sliders
-- Fullscreen toggle
-- Large Text mode
-- High Contrast mode
+Available from the **⚙ Settings** button on the main menu, and a matching
+panel in the pause menu:
 
----
+- **Volume sliders** — Master, Music and SFX (music also crossfades between
+  themes)
+- **Graphics quality** — Low / Medium / High (Low skips decorative ambient
+  particles for better performance)
+- **Fullscreen** toggle (`F` in-game)
+- **Large Text** mode — larger HUD/game font
+- **High Contrast** mode — stronger borders and outline for buttons/links
+- **Colorblind Palette** mode — palette-shifted ecosystem art
+- **Reduced Motion** mode — disables animations, tweens and ambient particles
+- **Subtitles** — on-screen captions for narration and hazard cues
+- **Reset Progress** — wipes save data, checkpoints and settings
+
+**Presentation Mode** 🎓 (main menu) launches a demo run where every level is
+unlocked and the stats are staged for showing off the game. Nothing is saved
+and your real progress is left untouched.
 
 ## 🙌 Credits
 

@@ -184,3 +184,71 @@ body.large-text {
     display: none !important;
   }
 }
+
+/* =====================================================================
+   Accessibility + crash-safety styles
+   ===================================================================== */
+
+/* Reduced-motion: strip CSS transitions/animation for vestibular safety. */
+body.reduced-motion *,
+body.reduced-motion *::before,
+body.reduced-motion *::after {
+  transition-duration: 0.001ms !important;
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+/* High-contrast: stronger borders on interactive DOM elements. */
+body.high-contrast button,
+body.high-contrast a {
+  border: 2px solid #fff !important;
+  outline: 2px solid var(--ea-dark) !important;
+}
+
+/* Fatal error overlay (shown by main.js on uncaught errors). */
+#ec-error-box {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 14px;
+  background: rgba(12, 43, 33, 0.97);
+  color: var(--ea-cream);
+  font-family: var(--ea-font);
+  text-align: center;
+  padding: 2rem;
+}
+
+#ec-error-box h2 {
+  color: var(--ea-orange);
+  font-size: 1.6rem;
+}
+
+#ec-error-box p {
+  max-width: 560px;
+  white-space: pre-wrap;
+  font-size: 1rem;
+}
+
+#ec-error-box button {
+  font-family: var(--ea-font);
+  font-size: 1rem;
+  padding: 12px 26px;
+  border-radius: 999px;
+  border: none;
+  background: var(--ea-green);
+  color: #fff;
+  cursor: pointer;
+}
+
+#ec-error-box button:hover {
+  background: #3aa06a;
+}
+
+/* Subtitles setting: expose a CSS class for DOM subtitle elements. */
+body.subtitles .ec-subtitle {
+  display: block !important;
+}

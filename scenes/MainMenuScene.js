@@ -170,11 +170,12 @@ export default class MainMenuScene extends Phaser.Scene {
     make("★  Learning Objectives", () => this._go("objectives"));
     make("📖  Eco Library", () => this._go("library"));
     make("⚙  Settings", () => this._toggleSettings());
+    make("🎓  Presentation Mode", () => this._presentationToggle(), GameState.presentationMode ? { color: C.green, stroke: C.yellow } : {});
     make("©  Credits", () => this._go("credits"));
     make("✕  Exit", () => this._exit());
 
     const hasCheck = !!SaveManager.loadCheckpoint();
-    if (!hasCheck) {
+    if (!hasCheck || GameState.presentationMode) {
       this.buttons[1]._setHover(false);
       this.buttons[1].setAlpha(0.55);
       this.buttons[1].disableInteractive();
@@ -211,11 +212,35 @@ export default class MainMenuScene extends Phaser.Scene {
   _play() {
     AudioManager.sfx("click");
     SaveManager.clearCheckpoint();
-    if (!GameState.hasSeenStory) {
+    if (!GameState.hasSeenStory && !GameState.presentationMode) {
       this.scene.start("Story");
     } else {
       this.scene.start("LevelSelect");
     }
+  }
+
+  // ==================================================================
+  // Presentation Mode
+  // ==================================================================
+  _presentationToggle() {
+    if (GameState.presentationMode) this._exitPresentation();
+    else this._enterPresentation();
+  }
+
+  _enterPresentation() {
+    GameState.presentationMode = true;
+    GameState.resetRun();
+    SaveManager.clearCheckpoint();
+    AudioManager.sfx("levelup");
+    this.scene.start("LevelSelect");
+  }
+
+  _exitPresentation() {
+    GameState.presentationMode = false;
+    // Restore the real (non-presentation) progress into memory.
+    SaveManager.load();
+    AudioManager.sfx("click");
+    this.scene.start("MainMenu");
   }
 
   _continue() {
@@ -301,12 +326,12 @@ export default class MainMenuScene extends Phaser.Scene {
     dim.fillRect(0, 0, w, h);
     this.settingsLayer.add(dim);
 
-    const panel = makePanel(this, w / 2, h / 2, 460, 430, { fill: 0x15302a, alpha: 0.97, stroke: C.greenLight });
+    const panel = makePanel(this, w / 2, h / 2, 520, 560, { fill: 0x15302a, alpha: 0.97, stroke: C.greenLight });
     this.settingsLayer.add(panel);
 
     this.settingsLayer.add(
       this.add
-        .text(w / 2, h / 2 - 188, "SETTINGS", {
+        .text(w / 2, 46, "SETTINGS", {
           fontFamily: FONT,
           fontSize: 30,
           color: "#f2d53f",
@@ -314,52 +339,149 @@ export default class MainMenuScene extends Phaser.Scene {
         .setOrigin(0.5)
     );
 
-    let y = h / 2 - 120;
+    let y = 96;
     const label = (txt) =>
       this.settingsLayer.add(
-        this.add.text(w / 2 - 200, y, txt, { fontFamily: FONT, fontSize: 18, color: "#f7f1e3" }).setOrigin(0, 0.5)
+        this.add.text(w / 2 - 220, y, txt, { fontFamily: FONT, fontSize: 18, color: "#f7f1e3" }).setOrigin(0, 0.5)
       );
+    const addSlider = (txt, key) => {
+      label(txt);
+      const slider = new Slider(this, w / 2 + 20, y + 32, 320, GameState.settings[key], (v) => {
+        GameState.applySettings({ [key]: v });
+        AudioManager.applyVolumes();
+        SaveManager.save();
+      });
+      this.settingsLayer.add(slider.container);
+      y += 62;
+    };
 
-    label("Music Volume");
-    const music = new Slider(this, w / 2 + 20, y + 34, 320, GameState.settings.music, (v) => {
-      GameState.applySettings({ music: v });
-      AudioManager.applyVolumes();
+    addSlider("Master Volume", "masterVolume");
+    addSlider("Music Volume", "music");
+    addSlider("Sound Effects", "sfx");
+
+    label("Graphics Quality");
+    ["low", "medium", "high"].forEach((q, i) => {
+      const active = (GameState.settings.graphicsQuality || "high") === q;
+      const btn = makeButton(this, w / 2 - 115 + i * 120, y + 30, q[0].toUpperCase() + q.slice(1), () => {
+        GameState.applySettings({ graphicsQuality: q });
+        if (window.applyGameAccessibility) window.applyGameAccessibility();
+        this._rebuildSettings();
+      }, {
+        w: 104,
+        h: 30,
+        large: 1,
+        fontSize: 13,
+        color: active ? C.green : C.greenDark,
+        stroke: active ? C.yellow : 0x555555,
+      });
+      this.settingsLayer.add(btn);
     });
-    this.settingsLayer.add(music.container);
-    y += 78;
+    y += 58;
 
-    label("Sound Effects");
-    const sfx = new Slider(this, w / 2 + 20, y + 34, 320, GameState.settings.sfx, (v) => {
-      GameState.applySettings({ sfx: v });
-      AudioManager.applyVolumes();
-    });
-    this.settingsLayer.add(sfx.container);
-    y += 78;
-
-    const toggles = [
-      { label: "Fullscreen", key: "fullscreen" },
-      { label: "Large Text", key: "largeText" },
-      { label: "High Contrast", key: "highContrast" },
+    // Toggles in two columns to keep the panel compact.
+    const rows = [
+      ["Fullscreen", "fullscreen", 0],
+      ["Large Text", "largeText", 1],
+      ["High Contrast", "highContrast", 0],
+      ["Colorblind Palette", "colorBlind", 1],
+      ["Reduced Motion", "reducedMotion", 0],
+      ["Subtitles", "subtitles", 1],
     ];
-    toggles.forEach((t) => {
-      label(t.label);
-      const tg = makeToggle(this, w / 2 + 170, y + 8, !!GameState.settings[t.key], (val) => {
-        GameState.applySettings({ [t.key]: val });
-        if (t.key === "largeText") document.body.classList.toggle("large-text", val);
-        if (t.key === "fullscreen") {
+    const colX = [w / 2 - 220, w / 2 + 10];
+    rows.forEach(([txt, key, col]) => {
+      this.settingsLayer.add(
+        this.add.text(colX[col], y + 6, txt, { fontFamily: FONT, fontSize: 15, color: "#f7f1e3" }).setOrigin(0, 0.5)
+      );
+      const tg = makeToggle(this, colX[col] + 175, y + 6, !!GameState.settings[key], (val) => {
+        GameState.applySettings({ [key]: val });
+        if (key === "fullscreen") {
           if (val) this.scale.startFullscreen();
           else this.scale.stopFullscreen();
         }
+        if (window.applyGameAccessibility) window.applyGameAccessibility();
+        SaveManager.save();
       });
       this.settingsLayer.add(tg);
-      y += 52;
+      y += 46;
     });
 
-    const close = makeButton(this, w / 2, y + 34, "Done", () => this._toggleSettings(), {
-      w: 180,
+    const done = makeButton(this, w / 2 - 100, y + 26, "Done", () => this._toggleSettings(), {
+      w: 170,
       h: 40,
       large: GameState.settings.largeText ? 1.25 : 1,
     });
-    this.settingsLayer.add(close);
+    this.settingsLayer.add(done);
+
+    const reset = makeButton(this, w / 2 + 100, y + 26, "Reset Progress", () => this._confirmReset(), {
+      w: 190,
+      h: 40,
+      large: GameState.settings.largeText ? 1.25 : 1,
+      color: C.greenDark,
+    });
+    this.settingsLayer.add(reset);
+  }
+
+  /** Re-open the settings panel (after graphics-quality changes). */
+  _rebuildSettings() {
+    if (this.settingsLayer) {
+      this.settingsLayer.destroy(true);
+      this.settingsLayer = null;
+    }
+    this._toggleSettings();
+  }
+
+  /** Ask for confirmation before wiping all progress. */
+  _confirmReset() {
+    const w = this.scale.width;
+    const h = this.scale.height;
+    this.confirmLayer = this.add.container(0, 0).setDepth(650);
+    const dim = this.add.graphics();
+    dim.fillStyle(0x000000, 0.75);
+    dim.fillRect(0, 0, w, h);
+    this.confirmLayer.add(dim);
+
+    makePanel(this, w / 2, h / 2, 460, 210, { fill: 0x15302a, alpha: 0.98, stroke: 0xd94f4f });
+    this.confirmLayer.add(
+      this.add
+        .text(w / 2, h / 2 - 70, "Reset all progress?", {
+          fontFamily: FONT,
+          fontSize: 24,
+          color: "#f2d53f",
+        })
+        .setOrigin(0.5)
+    );
+    this.confirmLayer.add(
+      this.add
+        .text(w / 2, h / 2 - 32, "This permanently wipes your levels, points, " + "\nachievements and settings. This cannot be undone!", {
+          fontFamily: FONT,
+          fontSize: 14,
+          color: "#ffd2d2",
+          align: "center",
+          wordWrap: { width: 420 },
+        })
+        .setOrigin(0.5, 0)
+    );
+
+    const cancel = makeButton(this, w / 2 - 105, h / 2 + 60, "Cancel", () => {
+      this.confirmLayer.destroy(true);
+      this.confirmLayer = null;
+    }, { w: 170, h: 42, large: GameState.settings.largeText ? 1.25 : 1 });
+    this.confirmLayer.add(cancel);
+
+    const yes = makeButton(this, w / 2 + 105, h / 2 + 60, "Yes, Reset", () => {
+      SaveManager.clearSave();
+      GameState.resetProgress();
+      SaveManager.save();
+      AudioManager.sfx("damage");
+      if (this.settingsLayer) {
+        this.settingsLayer.destroy(true);
+        this.settingsLayer = null;
+      }
+      this.confirmLayer.destroy(true);
+      this.confirmLayer = null;
+      this._toast("Progress reset. Enjoy your new journey!");
+      this.scene.restart();
+    }, { w: 170, h: 42, large: GameState.settings.largeText ? 1.25 : 1, color: 0x8a3a3a });
+    this.confirmLayer.add(yes);
   }
 }

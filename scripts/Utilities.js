@@ -501,34 +501,131 @@ export const LEVELS = [
     order: 5,
     title: "The Mountain Peaks",
     subtitle: "Level 5",
+    quizPass: 60, // the Mountain Quiz only needs 60% to count as passed
     bgColor: "#aebfd8",
     groundTheme: "mountain",
-    learn: ["Soil erosion", "Watersheds", "Mountain biodiversity"],
+    healthLabel: "MOUNTAIN HEALTH",
+    completeTitle: "Peaks Restored!",
+    learn: ["Mountain ecosystems", "Watersheds", "Soil erosion", "Wildlife conservation", "Sustainable land management"],
     intro:
-      "Illegal miners are carving scars into the high peaks. Mountain forests that " +
-      "guard our watersheds are vanishing and rare wildlife is endangered. Protect the summits!",
+      "Illegal miners are carving scars into the high peaks and the mountain forests " +
+      "that guard our watersheds are vanishing. Use your survey drone to shut down " +
+      "the mining sites, stabilize the eroding slopes, plant native pines and free " +
+      "the endangered wildlife. The summits are counting on you!",
     npc: {
       name: "Old Oak (the Wise)",
       x: 5,
       y: 4,
       message:
-        "Hail, Eco Ranger. Shut down those mining drills, plant mountain pines on " +
-        "the bare slopes and free the endangered wildlife from the poacher traps. " +
-        "Beware the toxic seepage!",
+        "Hail, Eco Ranger. Shut down those mining drills with your survey drone, " +
+        "stabilize the eroding slopes with your Erosion Control Kit and plant mountain " +
+        "pines on the bare slopes. Free the endangered lynx, eagles and owls from the " +
+        "poacher traps. Beware the toxic seepage!",
     },
-    world: { w: 3200, h: 2000 },
+    world: { w: 3500, h: 3500 },
     objectives: [
-      { key: "stop", label: "Stop illegal mining drills", baseTarget: 4, type: "stop", icon: "drill", points: 25 },
-      { key: "plant", label: "Plant mountain pines", baseTarget: 10, type: "plant", icon: "pine", points: 20 },
-      { key: "rescue", label: "Protect endangered wildlife", baseTarget: 3, type: "rescue", icon: "lynx", points: 40 },
+      {
+        key: "stop",
+        title: "Stop Illegal Mining",
+        label: "Stop illegal mining sites",
+        baseTarget: 3,
+        type: "stop",
+        icon: "drill",
+        points: 25,
+        reward: 200,
+        tool: "environmental_survey_drone",
+        startingQty: 1,
+      },
+      {
+        key: "erosion",
+        title: "Prevent Soil Erosion",
+        label: "Stabilize eroding slopes",
+        baseTarget: 6,
+        type: "erosion",
+        icon: "eroded",
+        points: 25,
+        reward: 220,
+        tool: "erosion_control_kit",
+        startingQty: 12,
+      },
+      {
+        key: "plant",
+        title: "Restore the Watershed",
+        label: "Plant native watershed trees",
+        baseTarget: 10,
+        type: "plant",
+        icon: "pine",
+        points: 20,
+        reward: 200,
+        tool: "tree_seed",
+        startingQty: 12,
+      },
+      {
+        key: "rescue",
+        title: "Protect Endangered Wildlife",
+        label: "Rescue endangered animals",
+        baseTarget: 5,
+        type: "rescue",
+        icon: "lynx",
+        points: 40,
+        reward: 250,
+        tool: "mountain_rescue_kit",
+        startingQty: 12,
+      },
     ],
-    pickups: [],
-    interactables: { plant: "pine", rescue: "cage_lynx", stop: "drill" },
+    pickups: ["plastic", "metal", "glass"],
+    interactables: {
+      plant: "pine",
+      stop: "drill",
+      erosion: "eroded",
+      rescue: [
+        { texture: "cage_lynx", free: "lynx", label: "Free the trapped lynx", points: 40, count: 3 },
+        { texture: "cage_eagle", free: "eagle", label: "Free the trapped golden eagle", points: 40, count: 3 },
+        { texture: "cage_goat", free: "mountain_goat", label: "Free the trapped mountain goat", points: 40, count: 2 },
+        { texture: "cage_owl", free: "owl", label: "Free the trapped owl", points: 40, count: 2 },
+      ],
+    },
+    bonusTools: [{ id: "trash_bag", qty: 1 }],
+    signs: ["mountains", "watersheds", "soil_erosion", "sustainable_forestry", "endangered_species", "responsible_mining"],
+    npcs: [
+      {
+        name: "Park Ranger",
+        texture: "npc_researcher",
+        message:
+          "These peaks are home to lynx, golden eagles and mountain goats. Every tree " +
+          "we plant holds the soil and keeps our watersheds clean — the towns below " +
+          "drink the water these slopes collect.",
+      },
+      {
+        name: "Glacier Scientist",
+        texture: "npc_biologist",
+        message:
+          "I study the ice and snow on the summits. Warmer weather and bare slopes " +
+          "mean more erosion and less clean meltwater. Erosion Control Kits and native " +
+          "pines are our best tools against the scars.",
+      },
+      {
+        name: "Mountain Volunteer",
+        texture: "npc_volunteer",
+        message:
+          "We carry out the trash that careless hikers leave behind and repair trails. " +
+          "Grab your trash bag and rescue kit — every piece of litter and every freed " +
+          "animal keeps this fragile peak alive.",
+      },
+      {
+        name: "Summit Guide",
+        texture: "npc_guide",
+        message:
+          "I've guided climbers up these slopes for years. When the miners move in, " +
+          "the wildlife disappears and the rivers turn brown. Use your survey drone " +
+          "from the overlooks to scan the mines safely, then shut them down!",
+      },
+    ],
     enemies: [
-      { type: "miner", count: 2, speed: 58, range: 300 },
+      { type: "miner", count: 3, speed: 58, range: 300 },
       { type: "toxic", count: 2, speed: 40, range: 320 },
     ],
-    ambience: "wind",
+    ambience: "mountain",
     music: "mountain",
     particles: "snow",
     fact: "Mountain forests hold the soil and feed rivers downstream — one mountain watershed can supply water to millions of people.",
@@ -765,6 +862,18 @@ export const QUIZ_BANK = {
       answer: 0,
       explain: "Tree roots bind the soil; terraces slow runoff and let water soak into the ground.",
     },
+    {
+      q: "Why do scientists protect endangered mountain wildlife?",
+      options: ["Every species plays a role in the ecosystem", "Because animals are expensive", "So tourists can photograph them", "To keep slopes clear"],
+      answer: 0,
+      explain: "Predators like lynx and eagles keep prey balanced, while pollinators and seed-spreaders keep the forest growing.",
+    },
+    {
+      q: "What is sustainable land management?",
+      options: ["Using land without destroying it for the future", "Mining every mountain", "Paving all the slopes", "Building more roads on peaks"],
+      answer: 0,
+      explain: "Sustainable land management balances human needs with the land's ability to recover for future generations.",
+    },
   ],
 };
 
@@ -776,7 +885,9 @@ export const ACHIEVEMENTS = [
   { id: "blue_ocean", name: "Ocean Hero", desc: "Complete the ocean level", icon: "turtle" },
   { id: "golden_grass", name: "Grassland Guardian", desc: "Complete the grassland level", icon: "deer" },
   { id: "marsh_guardian", name: "Wetland Warden", desc: "Complete the wetland level", icon: "bird" },
-  { id: "peak_protector", name: "Peak Protector", desc: "Complete the mountain level", icon: "pine" },
+  { id: "peak_protector", name: "Summit Saver", desc: "Complete the mountain level", icon: "pine" },
+  { id: "mine_stopper", name: "Mining Over", desc: "Shut down every illegal mining site", icon: "drill" },
+  { id: "slope_guardian", name: "Slope Guardian", desc: "Stabilize every eroding slope", icon: "eroded" },
   { id: "ecoranger", name: "True Eco Ranger", desc: "Finish the entire journey", icon: "badge" },
   { id: "plant_50", name: "Green Thumb", desc: "Plant 50 trees/plants across all levels", icon: "sapling" },
   { id: "rescue_10", name: "Wildlife Rescuer", desc: "Rescue 10 animals across all levels", icon: "fox" },

@@ -206,6 +206,51 @@ export const SIGNBOARDS = {
       "Fishing responsibly means seafood for us AND a healthy ocean for the future.",
     ],
   },
+  watersheds: {
+    title: "Watersheds",
+    color: "#9fd4f0",
+    lines: [
+      "A watershed is the entire land area that drains rain and snow into one river system.",
+      "Mountain forests act like sponges — they soak up rainfall and release clean water slowly.",
+      "Downhill towns drink the water these slopes collect, so a healthy peak means clean taps below.",
+    ],
+  },
+  soil_erosion: {
+    title: "Soil Erosion",
+    color: "#c2a35a",
+    lines: [
+      "Bare, exposed slopes lose their soil to rain, wind and gravity.",
+      "Mining strips away the vegetation that binds the earth with its roots.",
+      "Erosion Control Kits and native trees hold the soil and stop rivers from turning brown.",
+    ],
+  },
+  sustainable_forestry: {
+    title: "Sustainable Forestry",
+    color: "#7cc98a",
+    lines: [
+      "Forests can be harvested — but only at a rate they can regrow.",
+      "Protecting old trees keeps soil in place and shelters rare wildlife.",
+      "Native pines are replanted on cleared slopes to restore the watershed for good.",
+    ],
+  },
+  endangered_species: {
+    title: "Endangered Species",
+    color: "#ffd2d2",
+    lines: [
+      "A species is endangered when so few remain that it could vanish.",
+      "The mountain lynx, golden eagle, owl and mountain goat all face poaching and habitat loss.",
+      "Every rescued animal is a step toward keeping this rare alpine web of life intact.",
+    ],
+  },
+  responsible_mining: {
+    title: "Responsible Mining",
+    color: "#d9d2b8",
+    lines: [
+      "Mining can destroy fragile alpine habitats and pollute rivers with waste.",
+      "Strong rules and safe techniques reduce the scars left on the land.",
+      "Shutting down illegal mining lets the mountain slopes heal and recover.",
+    ],
+  },
 };
 
 /** True when `topic` has a signboard entry (safe lookup). */

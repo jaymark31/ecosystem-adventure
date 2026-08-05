@@ -22,6 +22,7 @@ export default class QuizScene extends Phaser.Scene {
   create(data) {
     this.levelKey = (data && data.levelKey) || "forest";
     const lvl = LEVEL_BY_KEY[this.levelKey];
+    this.pass = lvl.quizPass || 80; // Mountain Quiz needs 60%; the rest need 80%.
     this.cameras.main.fadeIn(400);
     AudioManager.music("menu");
 
@@ -207,7 +208,7 @@ export default class QuizScene extends Phaser.Scene {
     const percent = Math.round((this.correctCount / this.questions.length) * 100);
     const prev = GameState.quizScores[this.levelKey] || 0;
     GameState.quizScores[this.levelKey] = Math.max(prev, percent);
-    if (percent >= 60) GameState.stats.quizzesPassed++;
+    if (percent >= this.pass) GameState.stats.quizzesPassed++;
     if (percent === 100) GameState.stats.perfectQuizzes++;
 
     // Unlock encyclopedia entry + gallery photo for this level
@@ -232,16 +233,17 @@ export default class QuizScene extends Phaser.Scene {
     result.fillRoundedRect(w / 2 - 240, 150, 480, 240, 16);
     result.lineStyle(2, percent >= 60 ? 0x7cc98a : 0xd94f4f, 1);
     result.strokeRoundedRect(w / 2 - 240, 150, 480, 240, 16);
+    const passed = percent >= this.pass;
 
     this.add
       .text(w / 2, 200, `${percent}%  (${this.correctCount}/${this.questions.length})`, {
         fontFamily: FONT,
         fontSize: 44,
-        color: percent >= 60 ? "#7cc98a" : "#ff9a9a",
+        color: passed ? "#7cc98a" : "#ff9a9a",
       })
       .setOrigin(0.5);
     this.add
-      .text(w / 2, 260,       percent >= 60 ? "Quiz passed! Great work, Eco Ranger!" : "Keep learning — try the quiz again!", {
+      .text(w / 2, 260,       passed ? "Quiz passed! Great work, Eco Ranger!" : "Keep learning — try the quiz again!", {
         fontFamily: FONT,
         fontSize: 18,
         color: "#ffffff",
@@ -250,7 +252,7 @@ export default class QuizScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
     this.add
-      .text(w / 2, 320,       percent >= 60 ? `Bonus +${Math.round(20 * this.correctCount)} points awarded.` : "Read the explanations and you'll get it next time.", {
+      .text(w / 2, 320,       passed ? `Bonus +${Math.round(20 * this.correctCount)} points awarded.` : `You need ${this.pass}% to pass this quiz. Read the explanations and you'll get it next time.`, {
         fontFamily: FONT,
         fontSize: 14,
         color: "#f2d53f",

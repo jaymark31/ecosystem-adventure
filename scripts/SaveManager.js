@@ -9,18 +9,23 @@ import GameState from "./GameState.js";
 const SAVE_KEY = "eco_adventure_save_v1";
 const CHECKPOINT_KEY = "eco_adventure_checkpoint_v1";
 const LEADER_KEY = "eco_adventure_leaderboard_v1";
+const SCHEMA_VERSION = 2;
 
 export default class SaveManager {
   /** Persist all progression fields of GameState. */
   static save() {
+    // Presentation Mode is intentionally non-persistent.
+    if (GameState.presentationMode) return;
     try {
       const data = {
+        version: SCHEMA_VERSION,
         unlockedLevels: GameState.unlockedLevels,
         completedLevels: GameState.completedLevels,
         quizScores: GameState.quizScores,
         bestScores: GameState.bestScores,
         totalEcoPoints: GameState.totalEcoPoints,
         achievements: GameState.achievements,
+        achievementDates: GameState.achievementDates,
         encyclopedia: GameState.encyclopedia,
         gallery: GameState.gallery,
         badges: GameState.badges,
@@ -42,13 +47,23 @@ export default class SaveManager {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return false;
       const data = JSON.parse(raw);
-      for (const key of ["unlockedLevels", "completedLevels", "quizScores", "bestScores", "achievements", "encyclopedia", "gallery", "badges", "bestLevelTime"]) {
-        if (Array.isArray(data[key]) || (data[key] && typeof data[key] === "object")) GameState[key] = data[key];
+      for (const key of ["unlockedLevels", "completedLevels", "achievements", "encyclopedia", "gallery", "badges"]) {
+        if (Array.isArray(data[key])) {
+          GameState[key] = data[key].filter((v) => typeof v === "string");
+        }
+      }
+      for (const key of ["quizScores", "bestScores", "bestLevelTime", "achievementDates"]) {
+        if (data[key] && typeof data[key] === "object") GameState[key] = data[key];
       }
       if (typeof data.totalEcoPoints === "number") GameState.totalEcoPoints = data.totalEcoPoints;
       if (typeof data.hasSeenStory === "boolean") GameState.hasSeenStory = data.hasSeenStory;
       if (typeof data.difficulty === "string") GameState.difficulty = data.difficulty;
-      if (data.stats && typeof data.stats === "object") Object.assign(GameState.stats, data.stats);
+      if (data.stats && typeof data.stats === "object") {
+        for (const k of Object.keys(GameState.stats)) {
+          const v = data.stats[k];
+          if (typeof v === "number" && isFinite(v)) GameState.stats[k] = v;
+        }
+      }
       if (data.settings && typeof data.settings === "object") GameState.applySettings(data.settings);
       return true;
     } catch (e) {
@@ -77,6 +92,7 @@ export default class SaveManager {
 
   /** Persist the current checkpoint so "Continue" resumes mid-level. */
   static saveCheckpoint(checkpoint) {
+    if (GameState.presentationMode) return;
     try {
       localStorage.setItem(CHECKPOINT_KEY, JSON.stringify(checkpoint));
     } catch (e) {
@@ -115,6 +131,7 @@ export default class SaveManager {
 
   /** Add a score entry and return the sorted top-10 list. */
   static addLeaderboardEntry(entry) {
+    if (GameState.presentationMode) return SaveManager.getLeaderboard();
     const list = SaveManager.getLeaderboard();
     list.push({
       name: entry.name || "Eco Ranger",

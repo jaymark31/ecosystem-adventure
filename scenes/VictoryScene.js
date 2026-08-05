@@ -1,9 +1,11 @@
 /* =====================================================================
    VictoryScene
    Shown once all five ecosystems are complete. If the winning conditions
-   are met (all levels done, every quiz >= 80%, overall Eco Health >= 80%)
-   the player receives the official Eco Ranger certificate. Otherwise it
-   shows exactly what still needs work, with buttons to retake quizzes.
+   are met (all levels done, every quiz passed at its own threshold —
+   80% for the first four levels, 60% for the Mountain Quiz — and overall
+   Eco Health >= 80%) the player receives the official Eco Ranger
+   certificate. Otherwise it shows exactly what still needs work, with
+   buttons to retake quizzes.
    ===================================================================== */
 
 import GameState from "../scripts/GameState.js";
@@ -28,7 +30,8 @@ export default class VictoryScene extends Phaser.Scene {
     SaveManager.save();
 
     const allDone = GameState.completedLevels.length >= 5;
-    const quizzes = LEVELS.every((l) => (GameState.quizScores[l.key] || 0) >= 80);
+    const quizPass = (l) => (GameState.quizScores[l.key] || 0) >= (l.quizPass || 80);
+    const quizzes = LEVELS.every(quizPass);
     const avgHealth = GameState.stats.healthRuns
       ? (GameState.stats.healthSum || 0) / GameState.stats.healthRuns
       : 0;
@@ -167,14 +170,15 @@ export default class VictoryScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     row(172, `Complete all 5 ecosystems (${GameState.completedLevels.length}/5)`, allDone);
-    row(206, `Score at least 80% on every quiz (${LEVELS.filter((l) => (GameState.quizScores[l.key] || 0) >= 80).length}/5)`, quizzes);
+    row(206, `Pass every quiz (${LEVELS.filter((l) => (GameState.quizScores[l.key] || 0) >= (l.quizPass || 80)).length}/5 — 80% each, 60% for the Mountain Quiz)`, quizzes);
     row(240, `Keep overall Eco Health above 80% (${Math.round(avgHealth)}%)`, avgHealth >= 80);
 
     // Quiz scores + retake buttons
     let y = 290;
     LEVELS.forEach((l) => {
       const s = GameState.quizScores[l.key];
-      const ok = (s || 0) >= 80;
+      const pass = l.quizPass || 80;
+      const ok = (s || 0) >= pass;
       this.add
         .text(w / 2 - 220, y, `${l.title}:  ${s !== undefined ? s + "%" : "—"}`, {
           fontFamily: FONT,

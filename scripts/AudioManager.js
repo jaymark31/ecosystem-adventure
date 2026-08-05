@@ -66,6 +66,7 @@ const MUSIC = {
 
 export default class AudioManager {
   static ctx = null;
+  static master = null;
   static musicGain = null;
   static sfxGain = null;
   static ambGain = null;
@@ -73,6 +74,7 @@ export default class AudioManager {
   static musicTimer = null;
   static musicTheme = null;
   static ambNodes = [];
+  static _fadeTimeouts = [];
 
   /** Initialise the audio graph. Safe to call multiple times. */
   static init() {
@@ -102,14 +104,31 @@ export default class AudioManager {
     if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
   }
 
-  /** Re-read volume settings from GameState. */
+  /** Re-read volume settings from GameState (master · channel). */
   static applyVolumes() {
+    if (!this.ctx || !this.master) return;
+    const now = this.ctx.currentTime;
     const s = GameState.settings;
-    if (!this.master) return;
-    this.master.gain.setTargetAtTime(0.9, this.ctx.currentTime, 0.05);
-    this.musicGain.gain.setTargetAtTime((s.music || 0.55) * 0.6, this.ctx.currentTime, 0.05);
-    this.sfxGain.gain.setTargetAtTime(s.sfx || 0.8, this.ctx.currentTime, 0.05);
-    this.ambGain.gain.setTargetAtTime((s.music || 0.55) * 0.5, this.ctx.currentTime, 0.05);
+    const master = typeof s.masterVolume === "number" ? s.masterVolume : 1;
+    this.master.gain.setTargetAtTime(master, now, 0.05);
+    // Leave the music bus alone while it is crossfading between themes.
+    if (this.musicTheme) this.musicGain.gain.setTargetAtTime(this._musicVol(), now, 0.05);
+    this.sfxGain.gain.setTargetAtTime(this._sfxVol(), now, 0.05);
+    this.ambGain.gain.setTargetAtTime((s.music || 0.55) * 0.5 * master, now, 0.05);
+  }
+
+  /** Target volume for the music bus (master × music). */
+  static _musicVol() {
+    const s = GameState.settings;
+    const master = typeof s.masterVolume === "number" ? s.masterVolume : 1;
+    return (s.music || 0.55) * 0.6 * master;
+  }
+
+  /** Target volume for the sfx bus (master × sfx). */
+  static _sfxVol() {
+    const s = GameState.settings;
+    const master = typeof s.masterVolume === "number" ? s.masterVolume : 1;
+    return (s.sfx || 0.8) * master;
   }
 
   // ------------------------------------------------------------------
@@ -269,6 +288,15 @@ export default class AudioManager {
         this.tone(480, 0.07, "square", 0.14, 320);
         this.tone(420, 0.09, "square", 0.12, 260, 0.09);
         break;
+      case "waterfall":
+        this.noise(1.2, 0.35, "bandpass", 650);
+        this.noise(1.8, 0.18, "lowpass", 900, 0.1);
+        break;
+      case "rockfall":
+        this.tone(120, 0.35, "sawtooth", 0.28, 60);
+        this.noise(0.5, 0.3, "lowpass", 300);
+        this.noise(0.6, 0.2, "bandpass", 900, 0.15);
+        break;
       default:
         break;
     }
@@ -299,6 +327,14 @@ export default class AudioManager {
         last = last * 0.995 + white * 0.02;
         data[i] = (last + Math.sin(i / 1600) * 0.5) * 4;
       }
+    } else if (kind === "mountain") {
+      // airy high-peak wind with occasional gusts
+      let last = 0;
+      for (let i = 0; i < data.length; i++) {
+        const white = Math.random() * 2 - 1;
+        last = last * 0.965 + white * 0.02;
+        data[i] = (last * 6 + Math.sin(i / 700) * 2) * 0.7;
+      }
     } else {
       // pink-ish noise for wind / water
       let last = 0;
@@ -313,14 +349,14 @@ export default class AudioManager {
 
     const filter = this.ctx.createBiquadFilter();
     filter.type = "lowpass";
-    filter.frequency.value = kind === "water" ? 900 : kind === "rain" ? 2500 : 600;
+    filter.frequency.value = kind === "water" ? 900 : kind === "rain" ? 2500 : kind === "mountain" ? 750 : 600;
 
     const g = this.ctx.createGain();
     g.gain.value = kind === "rain" ? 0.22 : kind === "water" ? 0.18 : 0.3;
 
     // Slow swells for ocean / water / wind
     const lfo = this.ctx.createOscillator();
-    lfo.frequency.value = kind === "ocean" ? 0.12 : 0.05;
+    lfo.frequency.value = kind === "ocean" ? 0.12 : kind === "mountain" ? 0.16 : 0.05;
     const lfoGain = this.ctx.createGain();
     lfoGain.gain.value = kind === "rain" ? 0 : 0.15;
     lfo.connect(lfoGain).connect(g.gain);
@@ -343,13 +379,31 @@ export default class AudioManager {
   // ------------------------------------------------------------------
   // Music
   // ------------------------------------------------------------------
-  /** Start a looping music theme. */
+  /** Start a looping music theme, crossfading out of the previous one. */
   static music(theme) {
-    if (this.musicTheme === theme) return;
-    this.stopMusic();
     if (!this.ctx || !theme || !MUSIC[theme]) return;
-    this.musicTheme = theme;
+    if (this.musicTheme === theme) return;
+    if (this.musicTimer) {
+      // Fade the outgoing theme down, then swap the melody in shortly after.
+      this.musicGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.1);
+      clearInterval(this.musicTimer);
+      this.musicTimer = null;
+      this.musicTheme = null;
+      const swap = () => {
+        this._fadeTimeouts = this._fadeTimeouts.filter((t) => t !== swap);
+        if (!this.musicTheme) this._startTheme(theme);
+      };
+      this._fadeTimeouts.push(setTimeout(swap, 160));
+    } else {
+      this._startTheme(theme);
+    }
+  }
+
+  static _startTheme(theme) {
     const def = MUSIC[theme];
+    if (!def) return;
+    this.musicTheme = theme;
+    this.musicGain.gain.setTargetAtTime(this._musicVol(), this.ctx.currentTime, 0.15);
     const stepSec = 60 / def.bpm / 2; // eighth notes
     let index = 0;
 
@@ -366,11 +420,18 @@ export default class AudioManager {
   }
 
   static stopMusic() {
+    this._clearFades();
     if (this.musicTimer) {
       clearInterval(this.musicTimer);
       this.musicTimer = null;
     }
+    if (this.ctx) this.musicGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.15);
     this.musicTheme = null;
+  }
+
+  static _clearFades() {
+    this._fadeTimeouts.forEach((t) => clearTimeout(t));
+    this._fadeTimeouts = [];
   }
 
   static stopAll() {

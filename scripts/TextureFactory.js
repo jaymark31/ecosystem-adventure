@@ -1874,6 +1874,351 @@ function drawBoardwalk(g) {
   g.fillRect(25, 25, 3, 6);
 }
 
+// ---------------------------------------------------------------------
+// Mountain wildlife (Prompt 14)
+// ---------------------------------------------------------------------
+function drawEagle(g, f) {
+  g.clear();
+  const dy = f === 1 ? -1 : 0;
+  g.fillStyle(0x000000, 0.15);
+  g.fillEllipse(16, 29, 16, 3.5);
+  // spread wings
+  g.fillStyle(0x6b4a2a);
+  g.fillTriangle(16, 16 + dy, 2, 9 + dy, 8, 18 + dy);
+  g.fillTriangle(16, 16 + dy, 30, 9 + dy, 24, 18 + dy);
+  g.fillStyle(0x8a5a2b);
+  g.fillTriangle(14, 17 + dy, 5, 13 + dy, 10, 18 + dy);
+  g.fillTriangle(18, 17 + dy, 27, 13 + dy, 22, 18 + dy);
+  // body
+  g.fillStyle(0x7a4a2a);
+  g.fillEllipse(16, 18 + dy, 7, 6);
+  // tail
+  g.fillStyle(0x5a3a1c);
+  g.fillTriangle(16, 24 + dy, 13, 28 + dy, 19, 28 + dy);
+  // white head
+  g.fillStyle(0xf7f1e3);
+  g.fillCircle(16, 11 + dy, 3.6);
+  // golden beak
+  g.fillStyle(0xf2d53f);
+  g.fillTriangle(16, 9 + dy, 19, 10 + dy, 16, 11.5 + dy);
+  g.fillStyle(0x1b1b1b);
+  g.fillCircle(15, 10.5 + dy, 0.8);
+}
+
+function drawMountainGoat(g, f) {
+  g.clear();
+  const dy = f === 1 ? -1 : 0;
+  g.fillStyle(0x000000, 0.15);
+  g.fillEllipse(16, 29, 18, 4);
+  // body
+  g.fillStyle(0xd8d2c4);
+  g.fillEllipse(16, 22 + dy, 15, 9);
+  // legs
+  g.fillStyle(0xa9a294);
+  g.fillRect(11, 25 + dy, 2.5, 4);
+  g.fillRect(19, 25 + dy, 2.5, 4);
+  // neck + head
+  g.fillStyle(0xd8d2c4);
+  g.fillRoundedRect(11, 12 + dy, 5, 10, 2);
+  g.fillEllipse(13, 12 + dy, 6, 5);
+  // back-curving horns
+  g.fillStyle(0x5a5a5a);
+  g.fillTriangle(10, 11 + dy, 7, 5 + dy, 12, 9 + dy);
+  g.fillTriangle(15, 11 + dy, 18, 5 + dy, 14, 9 + dy);
+  // beard
+  g.fillStyle(0xb0a897);
+  g.fillTriangle(13, 15 + dy, 15, 15 + dy, 14, 19 + dy);
+  g.fillStyle(0x1b1b1b);
+  g.fillCircle(11, 11 + dy, 1);
+  g.fillStyle(0xf7f1e3);
+  g.fillCircle(10, 11 + dy, 0.5);
+}
+
+function drawOwl(g, f) {
+  g.clear();
+  const dy = f === 1 ? -1 : 0;
+  g.fillStyle(0x000000, 0.15);
+  g.fillEllipse(16, 29, 16, 4);
+  // body
+  g.fillStyle(0x8a6a4a);
+  g.fillEllipse(16, 20 + dy, 12, 10);
+  // wings
+  g.fillStyle(0x6b4a2a);
+  g.fillEllipse(11, 21 + dy, 5, 8);
+  g.fillEllipse(21, 21 + dy, 5, 8);
+  // belly
+  g.fillStyle(0xd8cbb0);
+  g.fillEllipse(16, 23 + dy, 7, 6);
+  // feet
+  g.fillStyle(0xf2a13f);
+  g.fillRect(13, 27 + dy, 2, 2);
+  g.fillRect(18, 27 + dy, 2, 2);
+  // head
+  g.fillStyle(0x8a6a4a);
+  g.fillCircle(16, 11 + dy, 7);
+  // ear tufts
+  g.fillTriangle(11, 8 + dy, 10, 3 + dy, 14, 7 + dy);
+  g.fillTriangle(21, 8 + dy, 22, 3 + dy, 18, 7 + dy);
+  // pale face discs
+  g.fillStyle(0xd8cbb0);
+  g.fillEllipse(13, 12 + dy, 4.5, 4);
+  g.fillEllipse(19, 12 + dy, 4.5, 4);
+  // big golden eyes
+  g.fillStyle(0xf2d53f);
+  g.fillCircle(13, 12 + dy, 2.2);
+  g.fillCircle(19, 12 + dy, 2.2);
+  g.fillStyle(0x1b1b1b);
+  g.fillCircle(13, 12 + dy, 1.1);
+  g.fillCircle(19, 12 + dy, 1.1);
+  // beak
+  g.fillStyle(0xf2a13f);
+  g.fillTriangle(15, 14 + dy, 17, 14 + dy, 16, 16 + dy);
+}
+
+// ---------------------------------------------------------------------
+// Mountain props (Prompt 14)
+// ---------------------------------------------------------------------
+function drawWaterfall(g) {
+  g.clear();
+  // rock cap
+  g.fillStyle(0x8b8f96);
+  g.fillRoundedRect(2, 10, 44, 6, 3);
+  g.fillStyle(0x6b6f76);
+  g.fillRect(2, 14, 44, 10);
+  g.fillStyle(0x5a5e64);
+  g.fillRect(0, 22, 8, 42);
+  g.fillRect(40, 22, 8, 42);
+  // falling water
+  g.fillStyle(0x9fd4f0, 0.9);
+  g.fillRect(10, 20, 8, 40);
+  g.fillRect(26, 22, 8, 38);
+  g.fillStyle(0xffffff, 0.85);
+  g.fillRect(13, 24, 2, 36);
+  g.fillRect(28, 26, 2, 34);
+  // splash pools
+  g.fillStyle(0x5b8fc9, 0.7);
+  g.fillEllipse(16, 60, 14, 4);
+  g.fillEllipse(32, 60, 14, 4);
+}
+
+function drawCave(g) {
+  g.clear();
+  g.fillStyle(0x6b6f76);
+  g.fillRoundedRect(2, 6, 44, 34, 6);
+  g.fillStyle(0x7a7e85);
+  g.fillEllipse(8, 8, 10, 6);
+  g.fillEllipse(40, 10, 10, 6);
+  // dark entrance arch
+  g.fillStyle(0x1b1b1b);
+  g.fillEllipse(24, 34, 14, 18);
+  g.fillRect(10, 30, 28, 10);
+  // stalactites
+  g.fillStyle(0x4a4e55);
+  g.fillTriangle(17, 18, 20, 28, 24, 18);
+  g.fillTriangle(28, 19, 30, 26, 33, 19);
+  // warm glow inside
+  g.fillStyle(0xf4a261, 0.6);
+  g.fillCircle(24, 34, 6);
+}
+
+function drawBridge(g) {
+  g.clear();
+  // rope rails (slight sag) - approximate the quadratic curve with segments,
+  // since the bundled Phaser build has no quadraticCurveTo.
+  const sagRail = (y0, cy) => {
+    g.beginPath();
+    g.moveTo(4, y0);
+    for (let t = 0.1; t <= 1.0001; t += 0.1) {
+      const u = 1 - t;
+      const x = u * u * 4 + 2 * u * t * 32 + t * t * 60;
+      const y = u * u * y0 + 2 * u * t * cy + t * t * y0;
+      g.lineTo(x, y);
+    }
+    g.strokePath();
+  };
+  g.lineStyle(2, 0x8a5a2b, 1);
+  sagRail(8, 4);
+  sagRail(24, 20);
+  // planks
+  g.fillStyle(0x8a5a2b);
+  for (let x = 8; x < 60; x += 8) {
+    g.fillRect(x, 12, 5, 10);
+  }
+  g.fillStyle(0xa06a35);
+  g.fillRect(10, 13, 3, 8);
+  g.fillRect(18, 12.5, 3, 9);
+  g.fillRect(26, 13, 3, 8);
+  // posts
+  g.fillStyle(0x6b3f1d);
+  g.fillRect(5, 6, 3, 20);
+  g.fillRect(56, 6, 3, 20);
+}
+
+function drawEroded(g) {
+  g.clear();
+  // bare earth slope
+  g.fillStyle(0x9a6a3a);
+  g.fillEllipse(16, 26, 20, 12);
+  g.fillStyle(0xb07d47);
+  g.fillEllipse(14, 22, 10, 6);
+  g.fillStyle(0x8a5a2b);
+  g.fillTriangle(10, 22, 5, 12, 16, 20);
+  g.fillTriangle(22, 23, 27, 14, 16, 20);
+  // cracks
+  g.lineStyle(1.5, 0x6b3f1d, 1);
+  g.beginPath();
+  g.moveTo(12, 18);
+  g.lineTo(14, 24);
+  g.lineTo(12, 28);
+  g.strokePath();
+  g.beginPath();
+  g.moveTo(20, 18);
+  g.lineTo(19, 23);
+  g.lineTo(22, 28);
+  g.strokePath();
+  // warning triangle
+  g.fillStyle(0xd94f4f, 0.9);
+  g.fillTriangle(16, 7, 12, 14, 20, 14);
+  g.fillStyle(0xf7f1e3);
+  g.fillRect(15, 9, 2, 3);
+  g.fillRect(15, 13, 2, 1);
+}
+
+function drawSlopeRestored(g) {
+  g.clear();
+  // green slope
+  g.fillStyle(0x6fae3f);
+  g.fillEllipse(16, 26, 20, 12);
+  g.fillStyle(0x8fbf5f);
+  g.fillEllipse(12, 22, 8, 5);
+  g.fillEllipse(20, 23, 8, 5);
+  // sapling
+  g.fillStyle(0x6b3f1d);
+  g.fillRect(15, 14, 2, 7);
+  g.fillStyle(0x2e8b57);
+  g.fillEllipse(13, 12, 6, 3.5);
+  g.fillEllipse(19, 12, 6, 3.5);
+  g.fillStyle(0x4fae6d);
+  g.fillCircle(16, 11, 3);
+  // health sparkle
+  g.fillStyle(0xff9fd0, 0.9);
+  g.fillCircle(26, 26, 2);
+}
+
+function drawErosionControlKit(g) {
+  g.clear();
+  // rolled erosion mat
+  g.fillStyle(0x9a6a3a);
+  g.fillEllipse(16, 22, 16, 6);
+  g.fillStyle(0xb07d47);
+  g.fillEllipse(16, 20, 12, 4);
+  g.fillStyle(0x8a5a2b);
+  g.fillRect(16, 20, 1.5, 4);
+  // stakes
+  g.fillStyle(0x6b3f1d);
+  g.fillRect(9, 8, 2, 8);
+  g.fillRect(21, 8, 2, 8);
+  g.fillStyle(0x8a5a2b);
+  g.fillRect(8, 7, 4, 2);
+  g.fillRect(20, 7, 4, 2);
+  // seed sprout on top
+  g.fillStyle(0x6fae3f);
+  g.fillEllipse(16, 9, 4, 2);
+  g.fillStyle(0x8fbf5f);
+  g.fillCircle(16, 8, 1.5);
+}
+
+function drawMountainRescueKit(g) {
+  g.clear();
+  // backpack body
+  g.fillStyle(0x4a7d3a);
+  g.fillRoundedRect(9, 14, 14, 12, 3);
+  g.fillStyle(0x3a6b2e);
+  g.fillRect(9, 14, 14, 3);
+  // first-aid cross
+  g.fillStyle(0xf7f1e3);
+  g.fillRect(13, 16, 2, 5);
+  g.fillRect(12, 17.5, 4, 2);
+  // rope coil
+  g.fillStyle(0xd8cbb0);
+  g.fillCircle(24, 12, 3);
+  g.fillStyle(0xb8a888);
+  g.fillCircle(24, 12, 1.5);
+  // warm blanket roll
+  g.fillStyle(0xd94f4f);
+  g.fillRoundedRect(8, 26, 16, 3, 1);
+  // climbing pick
+  g.fillStyle(0x7a7e85);
+  g.fillTriangle(16, 6, 20, 2, 21, 6);
+  g.fillStyle(0x5a5e64);
+  g.fillRect(18, 5, 2, 4);
+}
+
+function drawSurveyDrone(g) {
+  g.clear();
+  // body
+  g.fillStyle(0x2b2b2b);
+  g.fillRoundedRect(10, 13, 12, 7, 2);
+  // camera lens
+  g.fillStyle(0x2f7fb5);
+  g.fillCircle(16, 16, 2);
+  g.fillStyle(0x9fd4f0);
+  g.fillCircle(16, 16, 1);
+  // green status light
+  g.fillStyle(0x7cc98a);
+  g.fillCircle(16, 12, 1);
+  // legs
+  g.fillStyle(0x4a4a4a);
+  g.fillRect(9, 11, 3, 4);
+  g.fillRect(20, 11, 3, 4);
+  // arms
+  g.fillStyle(0x6b6f76);
+  g.fillRect(5, 8, 3, 4);
+  g.fillRect(24, 8, 3, 4);
+  g.fillRect(12, 7, 3, 3);
+  g.fillRect(17, 7, 3, 3);
+  // rotors
+  g.fillStyle(0x2f7fb5, 0.7);
+  g.fillEllipse(7, 6, 6, 2.5);
+  g.fillEllipse(25, 6, 6, 2.5);
+  g.fillStyle(0x8fb5c9, 0.6);
+  g.fillEllipse(7, 5.5, 3, 1.5);
+  g.fillEllipse(25, 5.5, 3, 1.5);
+}
+
+function drawOverlook(g) {
+  g.clear();
+  // rock outcrop
+  g.fillStyle(0x6b6f76);
+  g.fillEllipse(16, 24, 18, 8);
+  g.fillStyle(0x8b8f96);
+  g.fillRoundedRect(4, 16, 24, 8, 3);
+  g.fillStyle(0x5a5e64);
+  g.fillTriangle(6, 20, 2, 12, 12, 16);
+  g.fillTriangle(26, 20, 30, 12, 20, 16);
+  // flag post + green banner
+  g.fillStyle(0x6b3f1d);
+  g.fillRect(23, 5, 2.5, 12);
+  g.fillStyle(0x7cc98a);
+  g.fillTriangle(25, 5, 25, 10, 30, 7.5);
+}
+
+function drawMineral(g) {
+  g.clear();
+  // grey rock
+  g.fillStyle(0x6b6f76);
+  g.fillEllipse(16, 22, 12, 8);
+  g.fillStyle(0x8b8f96);
+  g.fillTriangle(10, 22, 16, 10, 22, 22);
+  // sparkly crystals
+  g.fillStyle(0x9bd64f, 0.9);
+  g.fillTriangle(14, 18, 16, 14, 18, 18);
+  g.fillStyle(0xf2d53f, 0.9);
+  g.fillCircle(17, 16, 1.5);
+  g.fillStyle(0xffffff, 0.8);
+  g.fillCircle(14, 20, 1);
+}
+
 function drawMist(g) {
   g.clear();
   g.fillStyle(0xffffff, 0.35);
@@ -2168,6 +2513,27 @@ export default class TextureFactory {
     tex(scene, "boardwalk", 32, 32, drawBoardwalk);
     tex(scene, "mist", 64, 32, drawMist);
     tex(scene, "blocked_channel", 32, 32, drawBlockedChannel);
+
+    // ----- Mountain wildlife & props (Prompt 14) -----------------------
+    const mountainAnimals = { eagle: drawEagle, mountain_goat: drawMountainGoat, owl: drawOwl };
+    for (const [name, fn] of Object.entries(mountainAnimals)) {
+      for (let f = 0; f < 2; f++) tex(scene, `${name}_${f}`, 32, 32, (g) => fn(g, f));
+    }
+    // Single-frame aliases used when an animal is freed from a cage.
+    for (const name of Object.keys(mountainAnimals)) tex(scene, name, 32, 32, (g) => mountainAnimals[name](g, 0));
+    tex(scene, "cage_eagle", 32, 32, (g) => drawCageAnimal(g, (gg) => { drawEagle(gg, 0); }));
+    tex(scene, "cage_goat", 32, 32, (g) => drawCageAnimal(g, (gg) => { drawMountainGoat(gg, 0); }));
+    tex(scene, "cage_owl", 32, 32, (g) => drawCageAnimal(g, (gg) => { drawOwl(gg, 0); }));
+    tex(scene, "waterfall", 48, 64, drawWaterfall);
+    tex(scene, "cave", 48, 40, drawCave);
+    tex(scene, "bridge", 64, 32, drawBridge);
+    tex(scene, "eroded", 32, 32, drawEroded);
+    tex(scene, "slope_restored", 32, 32, drawSlopeRestored);
+    tex(scene, "overlook", 32, 32, drawOverlook);
+    tex(scene, "mineral", 32, 32, drawMineral);
+    tex(scene, "erosion_control_kit", 32, 32, drawErosionControlKit);
+    tex(scene, "mountain_rescue_kit", 32, 32, drawMountainRescueKit);
+    tex(scene, "environmental_survey_drone", 32, 32, drawSurveyDrone);
 
     // ----- Interactable props (Prompt 8) --------------------------------
     tex(scene, "sign", 32, 32, drawSign);

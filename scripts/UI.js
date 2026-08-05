@@ -139,6 +139,36 @@ export default class UI {
     });
   }
 
+  /** Caption for audio cues — only shown when the Subtitles setting is on. */
+  subtitle(text, dur = 2600) {
+    if (!GameState.settings.subtitles) return;
+    const s = this.scene;
+    if (!this.subtitleText) {
+      this.subtitleText = s.add
+        .text(this.w / 2, this.h - 34, "", {
+          fontFamily: FONT,
+          fontSize: this.fs(15),
+          color: "#ffffff",
+          stroke: "#000000",
+          strokeThickness: 4,
+          align: "center",
+          wordWrap: { width: this.w - 80 },
+        })
+        .setOrigin(0.5)
+        .setScrollFactor(0)
+        .setDepth(260);
+    }
+    this.subtitleText.setText(text);
+    this.subtitleText.setAlpha(0.95);
+    if (this.subtitleTween) this.subtitleTween.stop();
+    this.subtitleTween = s.tweens.add({
+      targets: this.subtitleText,
+      alpha: 0,
+      delay: dur,
+      duration: 400,
+    });
+  }
+
   /** Move the floating "Press SPACE" prompt above a world position. */
   showPrompt(worldX, worldY, message = "Press SPACE") {
     this.promptText.setText(message);
@@ -228,48 +258,55 @@ export default class UI {
       .setOrigin(0.5, 0);
     this.settingsLayer.add(title);
 
-    let y = 110;
+    let y = 106;
     const mkLabel = (text) => {
       const t = s.add.text(this.w / 2 - 210, y, text, { fontFamily: FONT, fontSize: this.fs(18), color: "#f7f1e3" });
       this.settingsLayer.add(t);
       return t;
     };
-    const mkSlider = (key, startVal) => {
-      mkLabel(key === "music" ? "Music Volume" : "Sound Effects");
-      const slider = new Slider(s, this.w / 2, y + 34, 300, startVal, (v) => {
+    const mkSlider = (label, key) => {
+      mkLabel(label);
+      const slider = new Slider(s, this.w / 2, y + 34, 300, GameState.settings[key], (v) => {
         GameState.applySettings({ [key]: v });
         AudioManager.applyVolumes();
       });
       this.settingsLayer.add(slider.container);
-      y += 72;
+      y += 62;
     };
 
-    mkSlider("music", GameState.settings.music);
-    mkSlider("sfx", GameState.settings.sfx);
+    mkSlider("Master Volume", "masterVolume");
+    mkSlider("Music Volume", "music");
+    mkSlider("Sound Effects", "sfx");
 
-    // Toggles
+    // Toggles in two columns to fit inside the pause panel.
     const toggles = [
-      { label: "Fullscreen", key: "fullscreen" },
-      { label: "Large Text", key: "largeText" },
-      { label: "High Contrast", key: "highContrast" },
+      ["Fullscreen", "fullscreen", 0],
+      ["Large Text", "largeText", 1],
+      ["High Contrast", "highContrast", 0],
+      ["Colorblind Palette", "colorBlind", 1],
+      ["Reduced Motion", "reducedMotion", 0],
+      ["Subtitles", "subtitles", 1],
     ];
-    toggles.forEach((t) => {
-      mkLabel(t.label);
-      const on = !!GameState.settings[t.key];
-      const box = makeToggle(this.scene, this.w / 2 + 150, y + 12, on, (val) => {
-        GameState.applySettings({ [t.key]: val });
-        if (t.key === "largeText") document.body.classList.toggle("large-text", val);
-        if (t.key === "fullscreen") {
+    const colX = [this.w / 2 - 205, this.w / 2 + 0];
+    toggles.forEach(([label, key, col]) => {
+      this.settingsLayer.add(
+        s.add.text(colX[col], y + 12, label, { fontFamily: FONT, fontSize: this.fs(14), color: "#f7f1e3" }).setOrigin(0, 0.5)
+      );
+      const on = !!GameState.settings[key];
+      const box = makeToggle(this.scene, colX[col] + 160, y + 12, on, (val) => {
+        GameState.applySettings({ [key]: val });
+        if (key === "fullscreen") {
           if (val) s.scale.startFullscreen();
           else s.scale.stopFullscreen();
         }
+        if (window.applyGameAccessibility) window.applyGameAccessibility();
         handlers.onSettingsChanged && handlers.onSettingsChanged();
       });
       this.settingsLayer.add(box);
-      y += 48;
+      if (col === 1) y += 44;
     });
 
-    const close = makeButton(this.scene, this.w / 2, y + 20, "Close", () => this._toggleSettings(handlers), {
+    const close = makeButton(this.scene, this.w / 2, y + 24, "Close", () => this._toggleSettings(handlers), {
       w: 180,
       h: 38,
       large: this.large,

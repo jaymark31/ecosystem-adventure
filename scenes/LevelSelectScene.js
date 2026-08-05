@@ -88,6 +88,18 @@ export default class LevelSelectScene extends Phaser.Scene {
         color: "#d9e6e2",
       })
       .setOrigin(0.5);
+
+    if (GameState.presentationMode) {
+      this.add
+        .text(w / 2, 78, "🎓 PRESENTATION MODE — every ecosystem is unlocked · progress is not saved", {
+          fontFamily: FONT,
+          fontSize: 12,
+          color: "#f2d53f",
+          stroke: "#15302a",
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5);
+    }
   }
 
   _setDifficulty(key) {
@@ -107,7 +119,7 @@ export default class LevelSelectScene extends Phaser.Scene {
 
   _makeCard(x, y, cardW, cardH, lvl, idx) {
     const w = this.scale.width;
-    const unlocked = GameState.unlockedLevels.includes(lvl.key);
+    const unlocked = GameState.presentationMode || GameState.unlockedLevels.includes(lvl.key);
     const completed = GameState.completedLevels.includes(lvl.key);
     const c = this.add.container(x, y);
 

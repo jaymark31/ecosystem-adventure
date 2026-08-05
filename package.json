@@ -10,7 +10,8 @@
     "flow": "node scripts/flow.js",
     "verify:hud": "node scripts/verify_hud.js",
     "verify:grassland": "node scripts/verify_grassland.js",
-    "verify:wetland": "node scripts/verify_wetland.js"
+    "verify:wetland": "node scripts/verify_wetland.js",
+    "verify:mountain": "node scripts/verify_mountain.js"
   },
   "keywords": [
     "education",

@@ -115,6 +115,30 @@ export const ITEMS = {
     description: "A long-lens camera for photographing rare wetland wildlife.",
     purpose: "Required to photograph wildlife from the towers. Never runs out.",
   },
+  erosion_control_kit: {
+    name: "Erosion Control Kit",
+    icon: "erosion_control_kit",
+    tool: true,
+    consumable: true,
+    description: "Native ground cover, straw mats and stakes that bind bare mountain soil.",
+    purpose: "Required to stabilize eroding slopes. Consumed with each slope restored.",
+  },
+  mountain_rescue_kit: {
+    name: "Mountain Rescue Kit",
+    icon: "mountain_rescue_kit",
+    tool: true,
+    consumable: true,
+    description: "Climbing rope, warm blankets and gentle-care supplies for high-altitude animals.",
+    purpose: "Required to free endangered mountain wildlife. Consumed with each rescue.",
+  },
+  environmental_survey_drone: {
+    name: "Survey Drone",
+    icon: "environmental_survey_drone",
+    tool: true,
+    consumable: false,
+    description: "A solar-powered drone that scans and safely shuts down illegal mining sites.",
+    purpose: "Required to stop mining operations from the overlooks. Never runs out.",
+  },
 
   // ----- Collectibles (non-tools) --------------------------------------
   recyclable: {

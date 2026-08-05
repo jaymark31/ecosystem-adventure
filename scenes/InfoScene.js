@@ -24,8 +24,10 @@ export default class InfoScene extends Phaser.Scene {
 
   create(data) {
     this.mode = (data && data.mode) || "howtoplay";
+    this.encSearch = "";
+    this.encCat = "All";
     this.cameras.main.fadeIn(400);
-    AudioManager.music("menu");
+    AudioManager.music(this.mode === "credits" ? "mountain" : "menu");
 
     const w = this.scale.width;
     const h = this.scale.height;
@@ -82,6 +84,8 @@ export default class InfoScene extends Phaser.Scene {
       tabs.forEach(([label, key], i) => {
         const btn = makeButton(this, w / 2 - 352 + i * 176, 84, label, () => {
           this.subMode = key;
+          this.scrollY = 0;
+          this.content.y = 0;
           this._renderContent();
         }, {
           w: 168,
@@ -113,8 +117,39 @@ export default class InfoScene extends Phaser.Scene {
     });
     this.input.keyboard.on("keydown-UP", () => this._scroll(1));
     this.input.keyboard.on("keydown-DOWN", () => this._scroll(-1));
+    this.input.keyboard.on("keydown", this._onKeyDown, this);
 
     this._renderContent();
+  }
+
+  /** Type-to-search for the encyclopedia tab. */
+  _onKeyDown(event) {
+    if (this.mode !== "library" || this.subMode !== "encyclopedia") return;
+    const k = event.key;
+    if (k === "Escape") {
+      if (this.encSearch) {
+        this.encSearch = "";
+        this._renderContent();
+      }
+      return;
+    }
+    if (k === "Backspace") {
+      this.encSearch = this.encSearch.slice(0, -1);
+      this._renderContent();
+      return;
+    }
+    if (k === "Enter" || k.length !== 1) return;
+    this.encSearch = (this.encSearch + k).slice(0, 30);
+    this._renderContent();
+  }
+
+  /** Category bucket for an encyclopedia entry id. */
+  _encCat(id) {
+    if (["forest", "ocean", "grassland", "wetland", "mountain"].includes(id)) return "Ecosystems";
+    if (["coralreefs", "watersheds", "erosion", "waterfiltration"].includes(id)) return "Water & Soil";
+    if (["grasslandtracks", "nativespecies", "grasslandwildflowers", "grasslandhealth"].includes(id)) return "Grasslands";
+    if (["wetlandplants", "migratorybirds", "wetlandwildlife"].includes(id)) return "Wetlands";
+    return "Concepts";
   }
 
   _scroll(dir) {
@@ -177,15 +212,35 @@ export default class InfoScene extends Phaser.Scene {
         return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
       };
       addText("LIFETIME PROGRESS", { size: 18, color: "#f2d53f" });
-      row("Total Eco Points", formatNumber(GameState.totalEcoPoints), "#f2d53f");
-      row("Levels Completed", `${GameState.completedLevels.length} / ${LEVELS.length}`, "#7cc98a");
-      row("Trees Planted", formatNumber(s.treesPlanted || 0), "#7cc98a");
-      row("Trash Recycled", formatNumber(s.itemsRecycled || 0), "#7cc98a");
-      row("Animals Rescued", formatNumber(s.animalsRescued || 0), "#ffd2f0");
-      row("Signs Read", formatNumber(s.signsRead || 0), "#c2e39a");
-      row("Time Played", fmtDur(s.playTime || 0), "#9fd4f0");
-      row("Highest Eco Health", `${s.highestHealth || 0}%`, (s.highestHealth || 0) >= 80 ? "#7cc98a" : "#ff9a9a");
+
+      // Stat cards
+      const cards = [
+        ["Eco Points", formatNumber(GameState.totalEcoPoints), "#f2d53f"],
+        ["Levels Done", `${GameState.completedLevels.length}/${LEVELS.length}`, "#7cc98a"],
+        ["Trees Planted", formatNumber(s.treesPlanted || 0), "#7cc98a"],
+        ["Items Recycled", formatNumber(s.itemsRecycled || 0), "#7cc98a"],
+        ["Animals Rescued", formatNumber(s.animalsRescued || 0), "#ffd2f0"],
+        ["Time Played", fmtDur(s.playTime || 0), "#9fd4f0"],
+      ];
+      const cardW = (w - 80 - 24) / 3;
+      const cardH = 64;
+      const gap = 12;
+      cards.forEach(([label, value, color], i) => {
+        const col = i % 3;
+        const rowi = Math.floor(i / 3);
+        const x = 40 + col * (cardW + gap) + cardW / 2;
+        const yy = y + rowi * (cardH + gap) + cardH / 2;
+        this.content.add(makePanel(this, x, yy, cardW, cardH, { fill: 0x15302a, alpha: 0.85, stroke: 0x7cc98a }));
+        this.content.add(
+          this.add.text(x, yy - 11, value, { fontFamily: FONT, fontSize: 22, color }).setOrigin(0.5)
+        );
+        this.content.add(
+          this.add.text(x, yy + 15, label.toUpperCase(), { fontFamily: FONT, fontSize: 10, color: "#d9e6e2" }).setOrigin(0.5)
+        );
+      });
+      y += 2 * (cardH + gap) + 24;
       addDivider();
+
       addText("BEST SCORES BY LEVEL", { size: 18, color: "#f2d53f" });
       LEVELS.forEach((lvl) => {
         const pts = GameState.bestScores[lvl.key];
@@ -193,6 +248,128 @@ export default class InfoScene extends Phaser.Scene {
         row(`${lvl.order}. ${lvl.title}`, pts !== undefined ? `${formatNumber(pts)} pts${time}` : "—", pts !== undefined ? "#f2d53f" : "#777777");
       });
       addText("Tip: keep Eco Health above 80% and read every sign for bonus points!", { size: 13, color: "#7cc98a" });
+    };
+
+    // Shared completion progress bar (mutates y)
+    const addProgress = (cur, total) => {
+      const pct = total ? Math.min(1, cur / total) : 0;
+      const barW = w - 80;
+      const bh = 14;
+      const by = y + 6;
+      const bg = this.add.graphics();
+      bg.fillStyle(0x15302a, 0.9);
+      bg.fillRoundedRect(40, by, barW, bh, 7);
+      const fill = this.add.graphics();
+      fill.fillStyle(pct >= 1 ? 0xf2d53f : 0x7cc98a, 1);
+      fill.fillRoundedRect(40, by, Math.max(bh, barW * pct), bh, 7);
+      this.content.add([bg, fill]);
+      y = by + bh + 16;
+    };
+
+    const renderEncyclopedia = () => {
+      const all = ENCYCLOPEDIA;
+      const unlockedCount = all.filter((e) => e.unlock(GameState) || GameState.encyclopedia.includes(e.id)).length;
+      addText(`ENCYCLOPEDIA  (${unlockedCount}/${all.length} unlocked)`, { size: 18, color: "#f2d53f" });
+      addProgress(unlockedCount, all.length);
+      addText("Tip: just type to search — press Escape to clear.", { size: 12, color: "#9fd4f0" });
+
+      // Search box
+      const boxY = y;
+      const box = this.add.graphics();
+      box.fillStyle(0x15302a, 0.9);
+      box.fillRoundedRect(40, boxY, 240, 30, 8);
+      box.lineStyle(1, 0x7cc98a, 0.8);
+      box.strokeRoundedRect(40, boxY, 240, 30, 8);
+      this.content.add(box);
+      const boxText = this.add
+        .text(52, boxY + 15, `🔍 ${this.encSearch || "Search..."}${this.encSearch ? "▌" : ""}`, {
+          fontFamily: FONT,
+          fontSize: 14,
+          color: this.encSearch ? "#ffffff" : "#8fa3a0",
+        })
+        .setOrigin(0, 0.5);
+      this.content.add(boxText);
+      y = boxY + 34;
+
+      // Category chips
+      const cats = ["All", "Ecosystems", "Water & Soil", "Concepts", "Grasslands", "Wetlands"];
+      let cx = 40;
+      const chipY = y + 12;
+      cats.forEach((cat) => {
+        const active = this.encCat === cat;
+        const chip = makeButton(this, cx + 70, chipY, cat, () => {
+          this.encCat = cat;
+          this._renderContent();
+        }, { w: 140, h: 24, large: 1, fontSize: 12, color: active ? C.green : C.greenDark, stroke: active ? C.yellow : 0x555555 });
+        this.content.add(chip);
+        cx += 148;
+      });
+      y = chipY + 20;
+
+      const query = this.encSearch.trim().toLowerCase();
+      const filtered = all.filter((e) => {
+        if (this.encCat !== "All" && this._encCat(e.id) !== this.encCat) return false;
+        if (query && !(e.topic + " " + e.text).toLowerCase().includes(query)) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        addText("No matching entries.", { size: 15, color: "#ffd2d2" });
+      }
+
+      filtered.forEach((e) => {
+        const unlocked = e.unlock(GameState) || GameState.encyclopedia.includes(e.id);
+        if (!unlocked) {
+          addText(`🔒 ${e.topic}`, { size: 15, color: "#999999" });
+          addText("Complete the related level to unlock this entry.", { x: 56, size: 12, color: "#777777" });
+          addDivider();
+          return;
+        }
+        this.content.add(this.add.image(44, y + 12, e.img).setScale(0.8));
+        addText(`${e.topic}`, { x: 72, size: 16, color: "#f2d53f" });
+        addText(e.text, { x: 72, width: w - 120 });
+        addDivider();
+      });
+    };
+
+    const renderAchievements = () => {
+      const got = GameState.achievements.length;
+      addText(`ACHIEVEMENTS  (${got}/${ACHIEVEMENTS.length} earned)`, { size: 18, color: "#f2d53f" });
+      addProgress(got, ACHIEVEMENTS.length);
+      const groups = [
+        ["Levels", ["first_forest", "blue_ocean", "golden_grass", "marsh_guardian", "peak_protector", "ecoranger"]],
+        ["Eco Actions", ["plant_50", "rescue_10", "recycle_100"]],
+        ["Skills & Mastery", ["perfect_quiz", "speedster", "mine_stopper", "slope_guardian"]],
+      ];
+      groups.forEach(([gname, ids]) => {
+        addText(gname.toUpperCase(), { size: 15, color: "#f2d53f" });
+        ids.forEach((id) => {
+          const a = ACHIEVEMENTS.find((x) => x.id === id);
+          if (!a) return;
+          const unlocked = GameState.achievements.includes(id);
+          const rowY = y;
+          this.content.add(this.add.image(44, rowY + 10, a.icon).setScale(0.75).setTint(unlocked ? 0xffffff : 0x555555));
+          this.content.add(
+            this.add.text(72, rowY, `${unlocked ? "✓" : "○"} ${a.name}`, {
+              fontFamily: FONT,
+              fontSize: 15,
+              color: unlocked ? "#7cc98a" : "#999999",
+            }).setOrigin(0, 0)
+          );
+          if (unlocked && GameState.achievementDates[id]) {
+            this.content.add(
+              this.add.text(w - 40, rowY, `Earned ${GameState.achievementDates[id]}`, {
+                fontFamily: FONT,
+                fontSize: 12,
+                color: "#9fd4f0",
+              }).setOrigin(1, 0)
+            );
+          }
+          y = rowY + 26;
+          addText(a.desc, { x: 72, size: 12, color: unlocked ? "#d9f0e2" : "#777777" });
+          addDivider();
+        });
+      });
     };
 
     const addPhoto = (entry) => {
@@ -291,36 +468,14 @@ export default class InfoScene extends Phaser.Scene {
         addText("Built with Phaser 3, HTML5, CSS3 and JavaScript (ES6).", { size: 14 });
         addText("All graphics, sounds and music are generated procedurally.", { size: 14 });
         addText("No external assets were harmed in the making of this game. 🌱", { size: 14 });
+        addDivider();
+        addText("Special thanks to everyone who keeps our planet green. 💚", { size: 14, color: "#7cc98a" });
         break;
 
       case "library":
-        if (this.subMode === "encyclopedia") {
-          const unlockedCount = ENCYCLOPEDIA.filter((e) => e.unlock(GameState)).length;
-          addText(`ENCYCLOPEDIA  (${unlockedCount}/${ENCYCLOPEDIA.length} unlocked)`, { size: 18, color: "#f2d53f" });
-          ENCYCLOPEDIA.forEach((e) => {
-            const unlocked = e.unlock(GameState);
-            if (!unlocked && !GameState.encyclopedia.includes(e.id)) {
-              addText(`🔒 ${e.topic}`, { size: 15, color: "#999999" });
-              addText("Complete the related level to unlock this entry.", { x: 56, size: 12, color: "#777777" });
-              addDivider();
-              return;
-            }
-            this.content.add(this.add.image(44, y + 12, e.img).setScale(0.8));
-            addText(`${e.topic}`, { x: 72, size: 16, color: "#f2d53f" });
-            addText(e.text, { x: 72, width: w - 120 });
-            addDivider();
-          });
-        } else if (this.subMode === "achievements") {
-          const got = GameState.achievements.length;
-          addText(`ACHIEVEMENTS  (${got}/${ACHIEVEMENTS.length} earned)`, { size: 18, color: "#f2d53f" });
-          ACHIEVEMENTS.forEach((a) => {
-            const unlocked = GameState.achievements.includes(a.id);
-            this.content.add(this.add.image(44, y + 10, a.icon).setScale(0.75).setTint(unlocked ? 0xffffff : 0x555555));
-            addText(`${unlocked ? "✓" : "○"} ${a.name}`, { x: 72, size: 15, color: unlocked ? "#7cc98a" : "#999999" });
-            addText(a.desc, { x: 72, size: 12, color: unlocked ? "#d9f0e2" : "#777777" });
-            addDivider();
-          });
-        } else if (this.subMode === "gallery") {
+        if (this.subMode === "encyclopedia") renderEncyclopedia();
+        else if (this.subMode === "achievements") renderAchievements();
+        else if (this.subMode === "gallery") {
           const got = GameState.gallery.length;
           addText(`PHOTO GALLERY  (${got}/${GALLERY.length} photos)`, { size: 18, color: "#f2d53f" });
           GALLERY.forEach((g) => addPhoto(g));

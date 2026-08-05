@@ -56,7 +56,7 @@ for (const lvl of LEVELS) {
   ok(Array.isArray(lvl.enemies) && lvl.enemies.length, `${lvl.key}: enemies`);
   ok(typeof lvl.world.w === "number" && typeof lvl.world.h === "number", `${lvl.key}: world size`);
   for (const o of lvl.objectives) {
-    ok(["collect", "plant", "rescue", "clean", "remove", "stop", "report", "repair"].includes(o.type), `${lvl.key}.${o.key}: valid type`);
+    ok(["collect", "plant", "rescue", "clean", "remove", "stop", "report", "repair", "erosion"].includes(o.type), `${lvl.key}.${o.key}: valid type`);
     ok(typeof o.baseTarget === "number" && o.baseTarget > 0, `${lvl.key}.${o.key}: baseTarget`);
   }
 }

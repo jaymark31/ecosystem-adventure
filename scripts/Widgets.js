@@ -6,11 +6,12 @@
    ===================================================================== */
 
 import AudioManager from "./AudioManager.js";
+import GameState from "./GameState.js";
 import { PALETTE as C, clamp } from "./Utilities.js";
 
 export const FONT = "'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', 'Segoe UI', sans-serif";
 
-/** Rounded button with hover sound/colour. Returns a container. */
+/** Rounded button with hover sound/colour + gentle hover scale. Returns a container. */
 export function makeButton(scene, x, y, label, cb, opts = {}) {
   const w = opts.w || 220;
   const h = opts.h || 44;
@@ -19,6 +20,7 @@ export function makeButton(scene, x, y, label, cb, opts = {}) {
   const baseColor = opts.color || C.green;
   const stroke = opts.stroke !== undefined ? opts.stroke : 0x7cc98a;
   const hoverColor = opts.hoverColor || C.greenDark;
+  const reduced = GameState.settings.reducedMotion;
 
   const c = scene.add.container(x, y);
   const g = scene.add.graphics();
@@ -40,15 +42,39 @@ export function makeButton(scene, x, y, label, cb, opts = {}) {
   c.setInteractive(new Phaser.Geom.Rectangle(0, 0, w, h), Phaser.Geom.Rectangle.Contains);
 
   c._setHover = (on) => draw(on ? hoverColor : baseColor, on ? C.yellow : stroke);
+  const pulse = (toScale) => {
+    if (c._disabled || reduced) return;
+    scene.tweens.killTweensOf(c);
+    scene.tweens.add({ targets: c, scale: toScale, duration: 120, ease: "Sine.easeOut" });
+  };
   c.on("pointerover", () => {
+    if (c._disabled) return;
     c._setHover(true);
+    pulse(1.06);
     AudioManager.sfx("hover");
   });
-  c.on("pointerout", () => c._setHover(false));
+  c.on("pointerout", () => {
+    c._setHover(false);
+    pulse(1);
+  });
   c.on("pointerdown", () => {
+    if (c._disabled) return;
     AudioManager.sfx("click");
     if (cb) cb();
   });
+
+  /** Disable/enable the button (dimmed, non-interactive). */
+  c.setDisabled = (on) => {
+    c._disabled = on;
+    if (on) {
+      c.setAlpha(0.45);
+      c.disableInteractive();
+      c._setHover(false);
+    } else {
+      c.setAlpha(1);
+      c.setInteractive(new Phaser.Geom.Rectangle(0, 0, w, h), Phaser.Geom.Rectangle.Contains);
+    }
+  };
 
   // Keyboard "focus" glow indicator
   c._focusRing = scene.add.graphics();

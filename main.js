@@ -29,10 +29,45 @@ SaveManager.load();
 
 document.title = `${GAME_TITLE} v${GAME_VERSION}`;
 
-// Inject the large-text accessibility class as soon as possible.
-if (GameState.settings.largeText) {
-  document.body.classList.add("large-text");
+// Sync accessibility CSS classes on <body> so every screen inherits them.
+function applyGameAccessibility() {
+  const s = GameState.settings;
+  document.body.classList.toggle("large-text", !!s.largeText);
+  document.body.classList.toggle("high-contrast", !!s.highContrast);
+  document.body.classList.toggle("colorblind", !!s.colorBlind);
+  document.body.classList.toggle("reduced-motion", !!s.reducedMotion);
+  document.body.classList.toggle("subtitles", !!s.subtitles);
+  const el = document.documentElement;
+  el.dataset.graphics = s.graphicsQuality || "high";
 }
+applyGameAccessibility();
+window.applyGameAccessibility = applyGameAccessibility;
+
+// ---------------------------------------------------------------------
+// Global error overlay (scene crashes, unhandled errors, module failures)
+// ---------------------------------------------------------------------
+function showFatalError(message) {
+  let box = document.getElementById("ec-error-box");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "ec-error-box";
+    box.innerHTML =
+      "<h2>Something went wrong</h2>" +
+      "<p id=\"ec-error-msg\"></p>" +
+      "<button type=\"button\" id=\"ec-error-reload\">Reload game</button>";
+    document.body.appendChild(box);
+  }
+  box.querySelector("#ec-error-msg").textContent = message;
+  box.style.display = "flex";
+}
+window.addEventListener("error", (e) => {
+  if (e && e.message && /(script error|uncaught)/i.test(e.message)) {
+    showFatalError(e.message + (e.filename ? "\n" + e.filename : ""));
+  }
+});
+window.addEventListener("unhandledrejection", (e) => {
+  if (e && e.reason && e.reason instanceof Error) showFatalError(e.reason.message);
+});
 
 // ---------------------------------------------------------------------
 // Phaser configuration
@@ -51,6 +86,8 @@ const config = {
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
+    min: { width: 480, height: 300 },
+    max: { width: 1920, height: 1080 },
   },
   physics: {
     default: "arcade",
@@ -79,6 +116,16 @@ const config = {
 
 // Expose the instance so tools/console can inspect it during development.
 window.game = new Phaser.Game(config);
+
+// Surface Phaser-level failures (bad scene boot, asset errors, etc.)
+window.game.events.on(Phaser.Core.Events.ERROR, (err) => {
+  if (err && err.message) showFatalError(err.message);
+});
+
+// Enter fullscreen at boot if the player enabled it previously.
+if (GameState.settings.fullscreen && document.documentElement.requestFullscreen) {
+  document.documentElement.requestFullscreen().catch(() => {});
+}
 
 // Reposition the virtual touch controls whenever Phaser resizes the canvas
 // (e.g. device rotation / window resize) so they always match the play area.

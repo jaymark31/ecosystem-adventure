@@ -56,6 +56,9 @@ const RESCUE_INFO = {
   cage_bird: { free: "bird", label: "Free the bird" },
   cage_lynx: { free: "lynx", label: "Free the lynx" },
   cage_frog: { free: "frog", label: "Free the frog" },
+  cage_eagle: { free: "eagle", label: "Free the golden eagle" },
+  cage_goat: { free: "mountain_goat", label: "Free the mountain goat" },
+  cage_owl: { free: "owl", label: "Free the owl" },
 };
 
 // Interactable action configs
@@ -65,6 +68,7 @@ const ACTION_INFO = {
   stop: { label: "Shut down the mining drill", points: 25 },
   report: { label: "Report the oil spill", points: 50 },
   repair: { label: "Repair the habitat", points: 25 },
+  erosion: { label: "Stabilize the eroding slope", points: 25 },
   observe: { label: "Observe wildlife", points: 10 },
 };
 
@@ -219,6 +223,7 @@ export default class BaseLevel extends Phaser.Scene {
 
     // Intro
     this.ui.toast(lvl.intro, "#ffffff", 4200);
+    this.ui.subtitle(lvl.intro, 4200);
   }
 
   // ==================================================================
@@ -798,6 +803,23 @@ export default class BaseLevel extends Phaser.Scene {
         }
       });
     }
+
+    // Eroding slopes to stabilize (mountain)
+    if (ix.erosion) {
+      const target = this.mission.objectives.find((o) => o.key === "erosion");
+      const entries = Array.isArray(ix.erosion)
+        ? ix.erosion
+        : [{ texture: ix.erosion, restored: "slope_restored", label: ACTION_INFO.erosion.label, count: target ? target.target + 2 : 8 }];
+      entries.forEach((entry) => {
+        const info = { restored: entry.restored, label: entry.label, points: entry.points || ACTION_INFO.erosion.points };
+        const cnt = entry.count || 1;
+        for (let i = 0; i < cnt; i++) {
+          const pts = this._samplePositions(1, 180);
+          if (!pts.length) continue;
+          pts.forEach((p) => this._addInteractable(p.x, p.y, "erosion", info, entry.texture));
+        }
+      });
+    }
   }
 
   _addInteractable(x, y, action, info, textureKey) {
@@ -818,6 +840,9 @@ export default class BaseLevel extends Phaser.Scene {
     } else if (action === "repair") {
       obj.sprite = this.add.image(x, y, textureKey).setDepth(5);
       this.tweens.add({ targets: obj.sprite, angle: 3, duration: 700, yoyo: true, repeat: -1 });
+    } else if (action === "erosion") {
+      obj.sprite = this.add.image(x, y, "eroded").setDepth(5);
+      this.tweens.add({ targets: obj.sprite, angle: 2.5, duration: 750, yoyo: true, repeat: -1 });
     } else {
       obj.sprite = this.add.image(x, y, textureKey).setDepth(5);
     }
@@ -943,6 +968,23 @@ export default class BaseLevel extends Phaser.Scene {
       this.ui.toast(`🪺 ${info.label}! +${info.points}`, "#c2e39a");
       this.notifications.notify("+Habitat Repaired · +5 Eco Health", { color: "#c2e39a", icon: "habitat_repair_kit" });
       AudioManager.sfx("clean");
+    } else if (action === "erosion") {
+      // Stabilize an eroding slope: a restored slope springs up in its place.
+      const info = it.info;
+      this.inventory.remove(requiredTool, 1);
+      const restored = this.add.image(it.x, it.y, info.restored).setDepth(6).setScale(0.5);
+      this.tweens.add({ targets: restored, scale: 1, duration: 700, ease: "Back.easeOut" });
+      this._spawnBurst(it.x, it.y, "dust_particle", 10);
+      this._spawnBurst(it.x, it.y, "leaf_particle", 6);
+      const res = this.score.awardGoodAction(info.points || ACTION_POINTS.erosion, "erosion");
+      this.hud.floatScore(it.x, it.y, `+${res.awarded}`, "#c2a35a");
+      this.hud.setCombo(res.active, res.combo);
+      this.mission.updateProgress("erosion");
+      this.score.changeHealth(5);
+      this.ui.toast(`⛰ ${info.label}! +${info.points}`, "#c2a35a");
+      this.notifications.notify("+Slope Stabilized · +5 Eco Health", { color: "#c2a35a", icon: "erosion_control_kit" });
+      AudioManager.sfx("plant");
+      if (this.onSlopeRestored) this.onSlopeRestored();
     } else if (action === "stop") {
       const drill = this.add.image(it.x, it.y, "drill").setDepth(5);
       this.tweens.add({
@@ -962,6 +1004,7 @@ export default class BaseLevel extends Phaser.Scene {
       this.mission.updateProgress("stop");
       this.ui.toast(`⛏ ${it.info.label}! +${it.info.points}`, "#ffd2d2");
       AudioManager.sfx("clean");
+      if (this.onMineStopped) this.onMineStopped();
     } else if (action === "report") {
       // Call the Ocean Patrol: radio waves burst out and the oil spill is logged.
       const wave = this.add.tileSprite(it.x, it.y - 8, 64, 24, "water_wave").setDepth(5).setAlpha(0.9);
@@ -1012,7 +1055,7 @@ export default class BaseLevel extends Phaser.Scene {
         label: it.info.label,
         sprite: it.sprite,
         depth: 5,
-        canInteract: () => !it.used,
+        canInteract: () => !it.used && (!it.canInteract || it.canInteract()),
         onInteract: () => this._doInteract(it),
       });
     });
@@ -1222,6 +1265,7 @@ export default class BaseLevel extends Phaser.Scene {
     if (this.hud) this.hud.setCombo(false, 0);
     AudioManager.sfx("damage");
     this.ui.toast(`⚠ Danger! Eco Health -${this.diff.hazardDamage}`, "#ff9a9a");
+    this.ui.subtitle(`⚠ Danger! Eco Health -${this.diff.hazardDamage}`, 1800);
     this._spawnBurst(enemy.x, enemy.y, "sparkle", 6);
 
     // Small knockback away from the hazard
@@ -1265,6 +1309,10 @@ export default class BaseLevel extends Phaser.Scene {
   }
 
   _spawnAmbientParticles() {
+    // Respect reduced-motion / low-graphics settings: ambient weather and
+    // leaf particles are pure decoration, so they can be safely skipped.
+    const gfx = GameState.settings;
+    if (gfx.reducedMotion || gfx.graphicsQuality === "low") return;
     const kind = this.levelConfig.particles;
     const w = this.W;
     const h = this.H;
@@ -1519,7 +1567,8 @@ export default class BaseLevel extends Phaser.Scene {
     this.score.addPoints(100, "mission");
     this.score.bumpStat("levelsCompleted");
     const ratio = this.timeLimit > 0 ? (this.timeLimit - GameState.elapsedLevelTime) / this.timeLimit : 0;
-    this.score.checkAchievements({ timeLeftRatio: ratio });
+    const extraCtx = typeof this._achievementContext === "function" ? this._achievementContext() : {};
+    this.score.checkAchievements({ timeLeftRatio: ratio, ...extraCtx });
 
     // Level-specific achievements
     if (GameState.completedLevels.includes(this.levelConfig.key)) {

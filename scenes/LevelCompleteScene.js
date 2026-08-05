@@ -138,12 +138,35 @@ export default class LevelCompleteScene extends Phaser.Scene {
       large: GameState.settings.largeText ? 1.25 : 1,
       color: C.greenDark,
     });
-    makeButton(this, w / 2, 526, "↻ Replay Level", () => this.scene.start(lvl.sceneKey), {
-      w: 190,
-      h: 40,
-      large: GameState.settings.largeText ? 1.25 : 1,
-      color: C.greenDark,
-    });
+    if (GameState.presentationMode) {
+      makeButton(this, w / 2 - 105, 526, "↻ Replay Level", () => this.scene.start(lvl.sceneKey), {
+        w: 190,
+        h: 40,
+        large: GameState.settings.largeText ? 1.25 : 1,
+        color: C.greenDark,
+      });
+      makeButton(this, w / 2 + 105, 526, "⏭ Skip Quiz", () => this.scene.start("LevelSelect"), {
+        w: 180,
+        h: 40,
+        large: GameState.settings.largeText ? 1.25 : 1,
+      });
+      this.add
+        .text(w / 2, 496, "🎓 Presentation Mode — progress is not saved.", {
+          fontFamily: FONT,
+          fontSize: 12,
+          color: "#f2d53f",
+          stroke: "#15302a",
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5);
+    } else {
+      makeButton(this, w / 2, 526, "↻ Replay Level", () => this.scene.start(lvl.sceneKey), {
+        w: 190,
+        h: 40,
+        large: GameState.settings.largeText ? 1.25 : 1,
+        color: C.greenDark,
+      });
+    }
 
     // Save leaderboard entry
     SaveManager.addLeaderboardEntry({ name: "Eco Ranger", points: data.points || 0, level: lvl.title });
