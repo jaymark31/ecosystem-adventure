@@ -9,7 +9,8 @@
     "smoke": "node scripts/smoke.js",
     "flow": "node scripts/flow.js",
     "verify:hud": "node scripts/verify_hud.js",
-    "verify:grassland": "node scripts/verify_grassland.js"
+    "verify:grassland": "node scripts/verify_grassland.js",
+    "verify:wetland": "node scripts/verify_wetland.js"
   },
   "keywords": [
     "education",

@@ -152,6 +152,14 @@ im3.grantStartingTools(LEVELS.find((l) => l.key === "grassland"));
 ok(im3.count("native_plant_kit") >= 8, "native plant kit granted for grassland plant level");
 ok(im3.count("habitat_repair_kit") >= 9, "habitat repair kit covers rescue + repair targets");
 ok(im3.count("binoculars") === 1, "binoculars granted via bonusTools");
+// grantStartingTools based on wetland objectives (clean/plant/rescue/trash)
+GameState.resetRun();
+const im4 = new InventoryManager();
+im4.grantStartingTools(LEVELS.find((l) => l.key === "wetland"));
+ok(im4.count("water_purification_kit") >= 6, "water purification kit granted for wetland clean level");
+ok(im4.count("aquatic_plant_kit") >= 8, "aquatic plant kit granted for wetland plant level");
+ok(im4.count("rescue_kit") >= 6, "rescue kit granted for wetland rescue level");
+ok(im4.count("wildlife_observation_camera") === 1, "wildlife camera granted via bonusTools");
 
 console.log("[5c] InteractiveContent (signboards & text helpers)");
 ok(getSignboard("forests") !== null && getSignboard("recycling") !== null, "known topics resolve");

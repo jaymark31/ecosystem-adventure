@@ -91,6 +91,30 @@ export const ITEMS = {
     description: "Strong lenses for observing wildlife from a safe distance.",
     purpose: "Required to observe wildlife from the towers. Never runs out.",
   },
+  water_purification_kit: {
+    name: "Water Purification Kit",
+    icon: "water_purification_kit",
+    tool: true,
+    consumable: true,
+    description: "Filters, tablets and a net for scrubbing murky wetland water.",
+    purpose: "Required to clean polluted water pools. Consumed with each pool cleaned.",
+  },
+  aquatic_plant_kit: {
+    name: "Aquatic Plant Kit",
+    icon: "aquatic_plant_kit",
+    tool: true,
+    consumable: true,
+    description: "Water lilies, cattails and rich pond soil for replanting the marsh.",
+    purpose: "Required to plant aquatic plants. Consumed with each planting.",
+  },
+  wildlife_observation_camera: {
+    name: "Wildlife Observation Camera",
+    icon: "wildlife_observation_camera",
+    tool: true,
+    consumable: false,
+    description: "A long-lens camera for photographing rare wetland wildlife.",
+    purpose: "Required to photograph wildlife from the towers. Never runs out.",
+  },
 
   // ----- Collectibles (non-tools) --------------------------------------
   recyclable: {

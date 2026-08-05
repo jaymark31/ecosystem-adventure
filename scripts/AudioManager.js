@@ -260,6 +260,15 @@ export default class AudioManager {
         this.tone(330, 0.25, "triangle", 0.16, 260);
         this.tone(220, 0.3, "triangle", 0.12, 180, 0.2);
         break;
+      case "frog":
+        this.tone(220, 0.14, "square", 0.14, 150);
+        this.tone(260, 0.12, "square", 0.12, 170, 0.18);
+        this.tone(200, 0.16, "square", 0.1, 140, 0.34);
+        break;
+      case "duck":
+        this.tone(480, 0.07, "square", 0.14, 320);
+        this.tone(420, 0.09, "square", 0.12, 260, 0.09);
+        break;
       default:
         break;
     }
@@ -282,6 +291,14 @@ export default class AudioManager {
 
     if (kind === "rain") {
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    } else if (kind === "water") {
+      // gently burbling marsh water
+      let last = 0;
+      for (let i = 0; i < data.length; i++) {
+        const white = Math.random() * 2 - 1;
+        last = last * 0.995 + white * 0.02;
+        data[i] = (last + Math.sin(i / 1600) * 0.5) * 4;
+      }
     } else {
       // pink-ish noise for wind / water
       let last = 0;
@@ -295,13 +312,13 @@ export default class AudioManager {
     src.loop = true;
 
     const filter = this.ctx.createBiquadFilter();
-    filter.type = kind === "rain" ? "lowpass" : "lowpass";
-    filter.frequency.value = kind === "rain" ? 2500 : 600;
+    filter.type = "lowpass";
+    filter.frequency.value = kind === "water" ? 900 : kind === "rain" ? 2500 : 600;
 
     const g = this.ctx.createGain();
-    g.gain.value = kind === "rain" ? 0.22 : 0.3;
+    g.gain.value = kind === "rain" ? 0.22 : kind === "water" ? 0.18 : 0.3;
 
-    // Slow swells for ocean / wind
+    // Slow swells for ocean / water / wind
     const lfo = this.ctx.createOscillator();
     lfo.frequency.value = kind === "ocean" ? 0.12 : 0.05;
     const lfoGain = this.ctx.createGain();

@@ -55,6 +55,7 @@ const RESCUE_INFO = {
   cage_deer: { free: "deer", label: "Free the grazing animal" },
   cage_bird: { free: "bird", label: "Free the bird" },
   cage_lynx: { free: "lynx", label: "Free the lynx" },
+  cage_frog: { free: "frog", label: "Free the frog" },
 };
 
 // Interactable action configs
@@ -71,7 +72,7 @@ const NPC_TEXTURE = {
   forest: "npc_rosa",
   ocean: "npc_coral",
   grassland: "npc_sam",
-  wetland: "npc_wren",
+  wetland: "npc_biologist",
   mountain: "npc_oak",
 };
 
@@ -1420,7 +1421,7 @@ export default class BaseLevel extends Phaser.Scene {
   // ==================================================================
   _handleToolHotkeys() {
     const keyIds = ["ONE", "TWO", "THREE", "FOUR"];
-    const legacy = { trash: "trash_bag", plant: "tree_seed", rescue: "rescue_kit", clean: "water_bucket", report: "communication_device" };
+    const legacy = { trash: "trash_bag", plant: "tree_seed", rescue: "rescue_kit", clean: "water_purification_kit", report: "communication_device" };
     const tools = [];
     (this.levelConfig.objectives || []).forEach((o) => {
       const t = o.tool || legacy[o.key] || TOOL_FOR_ACTION[o.type];

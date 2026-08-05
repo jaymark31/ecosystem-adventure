@@ -71,6 +71,51 @@ export const SIGNBOARDS = {
       "They are vital rest stops for birds migrating across the world.",
     ],
   },
+  wetland_ecosystems: {
+    title: "Wetland Ecosystems",
+    color: "#9ecfe0",
+    lines: [
+      "Marshes, swamps and bogs are all wetlands — land that is soaked with water for at least part of the year.",
+      "They are among the most productive ecosystems on Earth, packed with more life per hectare than many forests.",
+      "Healthy wetlands clean our water, buffer floods and give shelter to countless plants and animals.",
+    ],
+  },
+  water_filtration: {
+    title: "Water Filtration",
+    color: "#9fd4f0",
+    lines: [
+      "Wetland plants and microbes trap silt, nutrients and pollutants as water flows through.",
+      "That is why marshes are often called nature's kidneys — they filter the water we drink.",
+      "Cleaning polluted pools helps the whole wetland filter fresh water again.",
+    ],
+  },
+  flood_prevention: {
+    title: "Flood Prevention",
+    color: "#8fd4d0",
+    lines: [
+      "Wetland soil soaks up heavy rain like a giant sponge.",
+      "Stored water is released slowly, so flood peaks downstream shrink.",
+      "Draining wetlands removes that sponge — which is why floods have worsened in many regions.",
+    ],
+  },
+  migratory_birds: {
+    title: "Migratory Birds",
+    color: "#cfe0ee",
+    lines: [
+      "Every year ducks, herons and cranes fly thousands of kilometres between summer and winter homes.",
+      "Wetlands are crucial rest stops where they refuel on insects, fish and plants.",
+      "Lose the wetlands and entire migrating flocks have nowhere safe to land.",
+    ],
+  },
+  wetland_biodiversity: {
+    title: "Wetland Biodiversity",
+    color: "#7cc98a",
+    lines: [
+      "Frogs, turtles, dragonflies, fish and wading birds all share the wetland.",
+      "Each species has a job — dragonflies eat pests, frogs control insects and birds spread seeds.",
+      "A diverse wetland is a strong wetland, able to bounce back from disturbances.",
+    ],
+  },
   mountains: {
     title: "Mountains",
     color: "#cfe0ee",

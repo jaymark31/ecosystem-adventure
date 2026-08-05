@@ -1645,6 +1645,261 @@ function drawDustParticle(g) {
 }
 
 // ---------------------------------------------------------------------
+// Wetland wildlife (Prompt 13)
+// ---------------------------------------------------------------------
+function drawDuck(g, f) {
+  g.clear();
+  const dy = f === 1 ? -1 : 0;
+  g.fillStyle(0x000000, 0.15);
+  g.fillEllipse(16, 29, 16, 4);
+  // webbed feet
+  g.fillStyle(0xf4a261);
+  g.fillTriangle(11, 27 + dy, 8, 25 + dy, 13, 25 + dy);
+  g.fillTriangle(19, 27 + dy, 16, 25 + dy, 21, 25 + dy);
+  // body
+  g.fillStyle(0x8a7a4c);
+  g.fillEllipse(16, 21 + dy, 13, 8);
+  // wing
+  g.fillStyle(0x6b5d38);
+  g.fillEllipse(14, 21 + dy, 6, 4);
+  // tail
+  g.fillStyle(0x6b5d38);
+  g.fillTriangle(25, 19 + dy, 30, 16 + dy, 28, 22 + dy);
+  // neck + head
+  g.fillStyle(0x1b6b3a);
+  g.fillRoundedRect(8, 14 + dy, 4, 8, 2);
+  g.fillCircle(7, 13 + dy, 3.6);
+  // eye
+  g.fillStyle(0xf7f1e3);
+  g.fillCircle(6, 12.5 + dy, 1);
+  g.fillStyle(0x1b1b1b);
+  g.fillCircle(6, 12.5 + dy, 0.5);
+  // beak
+  g.fillStyle(0xf4a261);
+  g.fillTriangle(4, 13.5 + dy, 0, 13 + dy, 4, 15.5 + dy);
+}
+
+function drawHeron(g, f) {
+  g.clear();
+  const dy = f === 1 ? -2 : 0;
+  g.fillStyle(0x000000, 0.15);
+  g.fillEllipse(16, 29, 10, 3);
+  // legs
+  g.fillStyle(0xe07830);
+  g.fillRect(14, 22 + dy, 1.5, 7);
+  g.fillRect(18, 22 + dy, 1.5, 7);
+  // body
+  g.fillStyle(0x8fa8c8);
+  g.fillEllipse(16, 20 + dy, 10, 7);
+  // wing
+  g.fillStyle(0x6f88a8);
+  g.fillEllipse(15, 21 + dy, 6, 4);
+  // long neck
+  g.fillStyle(0x8fa8c8);
+  g.fillRoundedRect(10, 10 + dy, 3, 10, 1.5);
+  // head
+  g.fillCircle(11, 9 + dy, 2.8);
+  // eye
+  g.fillStyle(0x1b1b1b);
+  g.fillCircle(10, 9 + dy, 0.7);
+  // crest
+  g.fillStyle(0x4a5a6a);
+  g.fillRect(10, 7 + dy, 1.5, 2);
+  // long beak
+  g.fillStyle(0xf4a261);
+  g.fillTriangle(9, 9.5 + dy, 1, 8.8 + dy, 9, 11 + dy);
+}
+
+function drawFrog(g, f) {
+  g.clear();
+  const dy = f === 1 ? -1 : 0;
+  g.fillStyle(0x000000, 0.15);
+  g.fillEllipse(16, 29, 14, 4);
+  // back legs
+  g.fillStyle(0x3f8f4a);
+  g.fillEllipse(9, 24 + dy, 6, 5);
+  g.fillEllipse(23, 24 + dy, 6, 5);
+  // body
+  g.fillStyle(0x4fae5c);
+  g.fillEllipse(16, 21 + dy, 13, 10);
+  // belly
+  g.fillStyle(0xbfe8c0);
+  g.fillEllipse(16, 23 + dy, 8, 6);
+  // head
+  g.fillStyle(0x4fae5c);
+  g.fillEllipse(16, 13 + dy, 12, 8);
+  // eyes on top
+  g.fillStyle(0x4fae5c);
+  g.fillCircle(12, 10 + dy, 2.6);
+  g.fillCircle(20, 10 + dy, 2.6);
+  g.fillStyle(0x1b1b1b);
+  g.fillCircle(12, 10 + dy, 1.2);
+  g.fillCircle(20, 10 + dy, 1.2);
+  // nostrils
+  g.fillStyle(0x2f7d3a);
+  g.fillCircle(14, 13 + dy, 0.6);
+  g.fillCircle(18, 13 + dy, 0.6);
+}
+
+function drawDragonfly(g, f) {
+  g.clear();
+  const dy = f === 1 ? -2 : 0;
+  // wings
+  g.fillStyle(0x9fd4f0, 0.5);
+  g.fillEllipse(12, 13 + dy, 9, 3);
+  g.fillEllipse(20, 13 + dy, 9, 3);
+  g.fillEllipse(12, 18 + dy, 8, 3);
+  g.fillEllipse(20, 18 + dy, 8, 3);
+  // tail
+  g.fillStyle(0x2f7fb5);
+  g.fillRect(15, 18 + dy, 1.5, 9);
+  // thorax
+  g.fillStyle(0x2f7fb5);
+  g.fillEllipse(16, 14 + dy, 2.5, 6);
+  // head + eyes
+  g.fillStyle(0x4fae6d);
+  g.fillCircle(16, 10 + dy, 2.2);
+  g.fillStyle(0x1b1b1b);
+  g.fillCircle(15, 10 + dy, 0.8);
+  g.fillCircle(17, 10 + dy, 0.8);
+}
+
+function drawMigratoryBird(g, f) {
+  g.clear();
+  const flap = f === 1 ? 4 : 0;
+  // wings (V shape)
+  g.fillStyle(0xd8d2c4);
+  g.fillTriangle(8, 20 - flap, 1, 12 - flap, 12, 17);
+  g.fillTriangle(24, 20 - flap, 31, 12 - flap, 20, 17);
+  g.fillStyle(0x2b2b2b);
+  g.fillTriangle(3, 13 - flap, 1, 12 - flap, 6, 16);
+  g.fillTriangle(29, 13 - flap, 31, 12 - flap, 26, 16);
+  // body
+  g.fillStyle(0xf7f1e3);
+  g.fillEllipse(16, 22, 8, 4);
+  // head + neck
+  g.fillStyle(0xf7f1e3);
+  g.fillEllipse(13, 18, 3, 5);
+  g.fillCircle(12, 16, 2.5);
+  // beak
+  g.fillStyle(0xf4a261);
+  g.fillTriangle(10, 15.5, 6, 15, 10, 17);
+  // eye
+  g.fillStyle(0x1b1b1b);
+  g.fillCircle(11, 15.5, 0.7);
+}
+
+// ---------------------------------------------------------------------
+// Wetland props & tools (Prompt 13)
+// ---------------------------------------------------------------------
+function drawFeather(g) {
+  g.clear();
+  g.fillStyle(0x6f88a8);
+  g.fillEllipse(16, 14, 5, 12);
+  g.fillEllipse(14, 11, 6, 4);
+  g.fillStyle(0x8fa8c8);
+  g.fillEllipse(16, 9, 3, 4);
+  g.lineStyle(2, 0xf7f1e3, 1);
+  g.beginPath();
+  g.moveTo(16, 5);
+  g.lineTo(16, 25);
+  g.strokePath();
+}
+
+function drawWaterPurificationKit(g) {
+  g.clear();
+  g.fillStyle(0x2f7fb5);
+  g.fillRoundedRect(12, 5, 8, 14, 3);
+  g.fillStyle(0x9fd4f0);
+  g.fillRect(14, 8, 4, 8);
+  g.fillStyle(0xf2d53f);
+  g.fillCircle(16, 12, 1.5);
+  g.fillStyle(0xf7f1e3);
+  g.fillRect(13, 3, 6, 2);
+  g.fillStyle(0x9fd4f0);
+  g.fillEllipse(16, 24, 6, 5);
+  g.fillStyle(0xffffff);
+  g.fillCircle(16, 24, 2);
+}
+
+function drawAquaticPlantKit(g) {
+  g.clear();
+  g.fillStyle(0x8a5a2b);
+  g.fillRoundedRect(11, 20, 10, 8, 2);
+  g.fillStyle(0x6b3f1d);
+  g.fillRect(11, 24, 10, 2);
+  g.fillStyle(0x4a2f1b);
+  g.fillRect(12, 20, 8, 3);
+  g.fillStyle(0x3f8f4a);
+  g.fillEllipse(16, 16, 7, 3);
+  g.fillEllipse(16, 14, 5, 3);
+  g.fillStyle(0xff9fd0);
+  g.fillCircle(16, 12, 2.2);
+  g.fillStyle(0xf2d53f);
+  g.fillCircle(16, 12, 1);
+}
+
+function drawWildlifeCamera(g) {
+  g.clear();
+  g.fillStyle(0x2b2b2b);
+  g.fillRoundedRect(6, 13, 16, 10, 3);
+  g.fillStyle(0x4a4a4a);
+  g.fillRoundedRect(20, 16, 10, 4, 2);
+  g.fillStyle(0x2f7fb5);
+  g.fillCircle(30, 18, 1.8);
+  g.fillStyle(0x4a4a4a);
+  g.fillRoundedRect(10, 10, 7, 4, 2);
+  g.fillStyle(0xd94f4f);
+  g.fillCircle(9, 11, 1.2);
+  g.fillStyle(0x9fd4f0, 0.7);
+  g.fillCircle(24, 18, 2.4);
+  g.fillStyle(0x1b1b1b);
+  g.fillCircle(24, 18, 1.4);
+}
+
+function drawBoardwalk(g) {
+  g.clear();
+  g.fillStyle(0x8a5a2b);
+  g.fillRect(2, 10, 28, 5);
+  g.fillRect(2, 18, 28, 5);
+  g.fillStyle(0x6b3f1d);
+  g.fillRect(2, 10, 28, 1.5);
+  g.fillRect(2, 18, 28, 1.5);
+  g.fillStyle(0x7a4d25);
+  g.fillRect(6, 10, 2, 13);
+  g.fillRect(15, 10, 2, 13);
+  g.fillRect(24, 10, 2, 13);
+  g.fillStyle(0x5a3418);
+  g.fillRect(4, 25, 3, 6);
+  g.fillRect(25, 25, 3, 6);
+}
+
+function drawMist(g) {
+  g.clear();
+  g.fillStyle(0xffffff, 0.35);
+  g.fillRoundedRect(0, 12, 56, 8, 4);
+  g.fillStyle(0xffffff, 0.22);
+  g.fillRoundedRect(14, 6, 40, 6, 3);
+  g.fillRoundedRect(8, 22, 44, 5, 2.5);
+}
+
+function drawBlockedChannel(g) {
+  g.clear();
+  g.fillStyle(0x4a8f9c, 0.7);
+  g.fillEllipse(16, 22, 20, 7);
+  g.fillStyle(0x6b3f1d);
+  g.fillEllipse(16, 14, 16, 5);
+  g.fillStyle(0x8a5a2b);
+  g.fillEllipse(12, 18, 9, 3.5);
+  g.fillEllipse(20, 18, 9, 3.5);
+  g.fillStyle(0x5a3418);
+  g.fillCircle(13, 13, 2);
+  g.fillCircle(22, 13, 2);
+  g.fillStyle(0xffffff, 0.5);
+  g.fillEllipse(16, 24, 10, 2);
+}
+
+// ---------------------------------------------------------------------
 // Ground tiles (one draw function per theme per index)
 // ---------------------------------------------------------------------
 function tileBase(g, color, color2) {
@@ -1898,6 +2153,22 @@ export default class TextureFactory {
     tex(scene, "tracks", 32, 32, drawTracks);
     tex(scene, "plant_sample", 32, 32, drawPlantSample);
 
+    // ----- Wetland wildlife & props (Prompt 13) -----------------------
+    const wetlandAnimals = { duck: drawDuck, heron: drawHeron, frog: drawFrog, dragonfly: drawDragonfly, migratory_bird: drawMigratoryBird };
+    for (const [name, fn] of Object.entries(wetlandAnimals)) {
+      for (let f = 0; f < 2; f++) tex(scene, `${name}_${f}`, 32, 32, (g) => fn(g, f));
+    }
+    // Single-frame aliases used when an animal is freed from a cage.
+    for (const name of Object.keys(wetlandAnimals)) tex(scene, name, 32, 32, (g) => wetlandAnimals[name](g, 0));
+    tex(scene, "cage_frog", 32, 32, (g) => drawCageAnimal(g, (gg) => { drawFrog(gg, 0); }));
+    tex(scene, "water_purification_kit", 32, 32, drawWaterPurificationKit);
+    tex(scene, "aquatic_plant_kit", 32, 32, drawAquaticPlantKit);
+    tex(scene, "wildlife_observation_camera", 32, 32, drawWildlifeCamera);
+    tex(scene, "feather", 32, 32, drawFeather);
+    tex(scene, "boardwalk", 32, 32, drawBoardwalk);
+    tex(scene, "mist", 64, 32, drawMist);
+    tex(scene, "blocked_channel", 32, 32, drawBlockedChannel);
+
     // ----- Interactable props (Prompt 8) --------------------------------
     tex(scene, "sign", 32, 32, drawSign);
     tex(scene, "bin", 32, 32, drawBin);
@@ -1925,6 +2196,7 @@ export default class TextureFactory {
     tex(scene, "npc_farmer", 32, 32, (g) => drawNpc(g, { hat: "flat", hatColor: 0xd9b45c, shirt: 0x3a8c3f, hair: 0x5a3a1e, hairColor: 0x5a3a1e, face: 0xe8b58a }));
     tex(scene, "npc_guide", 32, 32, (g) => drawNpc(g, { hat: "cowboy", hatColor: 0x4a7d3a, shirt: 0xf2d53f, hair: 0x4a2f1b, hairColor: 0x4a2f1b, face: 0xf2c894 }));
     tex(scene, "npc_biologist", 32, 32, (g) => drawNpc(g, { hat: "flat", hatColor: 0x2f7fb5, shirt: 0xf7f1e3, hair: 0x8a5a2b, hairColor: 0x8a5a2b, face: 0xf2c894, accessory: "glasses" }));
+    tex(scene, "npc_researcher", 32, 32, (g) => drawNpc(g, { hat: "flat", hatColor: 0x4a7d3a, shirt: 0xf7f1e3, hair: 0x2b2b2b, hairColor: 0x2b2b2b, face: 0xf2c894, accessory: "glasses" }));
     tex(scene, "npc_lifeguard", 32, 32, (g) => drawNpc(g, { hat: "flat", hatColor: 0xd94f4f, shirt: 0xd94f4f, hair: 0x2b2b2b, hairColor: 0x2b2b2b, face: 0xe8b58a }));
     tex(scene, "npc_fisher", 32, 32, (g) => drawNpc(g, { hat: "flat", hatColor: 0x2e7d52, shirt: 0x2f7fb5, hair: 0x5a3a1e, hairColor: 0x5a3a1e, face: 0xe8b58a }));
     tex(scene, "npc_volunteer", 32, 32, (g) => drawNpc(g, { hat: "flat", hatColor: 0x3a8c3f, shirt: 0x7cc98a, hair: 0x4a2f1b, hairColor: 0x4a2f1b, face: 0xf2c894 }));

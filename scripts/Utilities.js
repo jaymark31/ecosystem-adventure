@@ -372,35 +372,128 @@ export const LEVELS = [
     subtitle: "Level 4",
     bgColor: "#9ecfe0",
     groundTheme: "wetland",
-    learn: ["Wetland ecosystems", "Water purification", "Flood control"],
+    healthLabel: "WETLAND HEALTH",
+    completeTitle: "Wetlands Restored!",
+    learn: ["Wetland ecosystems", "Water purification", "Flood prevention", "Migratory birds", "Wetland biodiversity"],
     intro:
       "The wetlands filter our water and protect us from floods, but toxic waste " +
-      "is poisoning them. Clean the water, rescue the migratory birds and restore " +
-      "the aquatic plants!",
+      "and litter are poisoning them. Clean the murky pools with your Water " +
+      "Purification Kit, plant aquatic plants, free the trapped animals and clear " +
+      "away the waste!",
     npc: {
       name: "Willow the Wren",
       x: 5,
       y: 4,
       message:
-        "Cheep-cheep! This wetland is sick. Clean the murky water pools, free my " +
-        "friends from the nets, and plant water lilies. Avoid the toxic waste!",
+        "Cheep-cheep! This wetland is sick. Clean the murky pools with your Water " +
+        "Purification Kit, plant water lilies, free my trapped friends and clear " +
+        "away the litter. Use your observation camera at the towers to photograph " +
+        "the rare birds — and avoid the toxic waste!",
     },
-    world: { w: 3200, h: 2000 },
+    world: { w: 3000, h: 3000 },
     objectives: [
-      { key: "clean", label: "Clean polluted water pools", baseTarget: 8, type: "clean", icon: "droplet", points: 30 },
-      { key: "plant", label: "Restore aquatic plants", baseTarget: 8, type: "plant", icon: "lily", points: 20 },
-      { key: "rescue", label: "Rescue migratory birds", baseTarget: 4, type: "rescue", icon: "bird", points: 40 },
+      {
+        key: "clean",
+        title: "Clean Polluted Water",
+        label: "Clean polluted water pools",
+        baseTarget: 6,
+        type: "clean",
+        icon: "droplet",
+        points: 30,
+        reward: 180,
+        tool: "water_purification_kit",
+        startingQty: 8,
+      },
+      {
+        key: "plant",
+        title: "Plant Aquatic Plants",
+        label: "Restore aquatic plants",
+        baseTarget: 8,
+        type: "plant",
+        icon: "lily",
+        points: 20,
+        reward: 180,
+        tool: "aquatic_plant_kit",
+        startingQty: 10,
+      },
+      {
+        key: "rescue",
+        title: "Rescue Trapped Wetland Animals",
+        label: "Rescue wetland animals",
+        baseTarget: 6,
+        type: "rescue",
+        icon: "turtle",
+        points: 40,
+        reward: 220,
+        tool: "rescue_kit",
+        startingQty: 7,
+      },
+      {
+        key: "trash",
+        title: "Remove Waste from the Wetland",
+        label: "Remove wetland waste",
+        baseTarget: 15,
+        type: "collect",
+        icon: "plastic",
+        points: 15,
+        reward: 150,
+        tool: "trash_bag",
+      },
     ],
-    pickups: ["plastic", "glass"],
-    interactables: { plant: "lily", rescue: "cage_bird", clean: "polluted" },
+    bonusTools: [{ id: "wildlife_observation_camera", qty: 1 }],
+    pickups: ["plastic", "bag", "glass"],
+    interactables: {
+      plant: "lily",
+      clean: "polluted",
+      rescue: [
+        { texture: "cage_turtle", free: "turtle", label: "Free the trapped turtle", points: 40, count: 2 },
+        { texture: "cage_bird", free: "bird", label: "Free the trapped bird", points: 40, count: 2 },
+        { texture: "cage_frog", free: "frog", label: "Free the trapped frog", points: 40, count: 2 },
+      ],
+    },
+    signs: ["wetland_ecosystems", "water_filtration", "flood_prevention", "migratory_birds", "wetland_biodiversity"],
+    npcs: [
+      {
+        name: "Wetland Conservation Officer",
+        texture: "npc_biologist",
+        message:
+          "I patrol these pools every day. Wetlands filter our drinking water and " +
+          "shield towns from floods — losing them would be a disaster for people " +
+          "and wildlife alike. Every pool you clean helps!",
+      },
+      {
+        name: "Bird Watcher",
+        texture: "npc_guide",
+        message:
+          "Look up! Flocks of ducks, herons and cranes stop here to rest on their " +
+          "long migrations. Photograph them with your observation camera from the " +
+          "towers — and keep the water clean so they keep coming back.",
+      },
+      {
+        name: "Environmental Volunteer",
+        texture: "npc_volunteer",
+        message:
+          "After heavy rain, plastic washes straight into the marsh. We pick up " +
+          "litter every weekend, but there's always more. Grab your trash bag and " +
+          "help us give the wetland a clean bill of health!",
+      },
+      {
+        name: "Local Fisher",
+        texture: "npc_fisher",
+        message:
+          "I've fished these waters my whole life. When the wetland is healthy, the " +
+          "fish thrive and the town thrives too. Polluted water poisons the fish — " +
+          "and the people who eat them. Thank you for caring for our marsh.",
+      },
+    ],
     enemies: [
       { type: "toxic", count: 3, speed: 42, range: 300 },
       { type: "cloud", count: 1, speed: 40, range: 320 },
     ],
-    ambience: "rain",
+    ambience: "water",
     music: "wetland",
     particles: "rain",
-    fact: "Wetlands act like giant natural sponges and kidneys — they filter pollutants and absorb floodwaters.",
+    fact: "Wetlands act like giant natural sponges and kidneys — they filter pollutants and absorb floodwaters, and one acre can hold up to a million gallons of floodwater.",
   },
   {
     key: "mountain",
@@ -714,6 +807,10 @@ export const ENCYCLOPEDIA = [
   { id: "nativespecies", topic: "Native Grassland Species", img: "grass", unlock: () => true, text: "Native grasses and wildflowers are perfectly adapted to their home — they feed grazing herds, shelter insects and hold the soil with deep roots." },
   { id: "grasslandwildflowers", topic: "Grassland Wildflowers", img: "flower1", unlock: () => true, text: "Wildflowers are the grassland's jewel — their pollen and nectar feed the bees and butterflies that help every plant reproduce." },
   { id: "grasslandhealth", topic: "Grassland Health", img: "nest", unlock: () => true, text: "A healthy grassland has diverse plants, thriving herds and nests full of chicks. Restoring habitats and controlling invaders keeps it in balance." },
+  { id: "wetlandplants", topic: "Aquatic Plants", img: "lily", unlock: () => true, text: "Water lilies, reeds and cattails anchor the wetland soil, shelter baby fish and quietly filter nutrients out of the water." },
+  { id: "waterfiltration", topic: "Water Filtration", img: "droplet", unlock: () => true, text: "Wetland plants and microbes trap pollutants and excess nutrients, so the water that leaves a marsh is cleaner than the water that entered it." },
+  { id: "migratorybirds", topic: "Migratory Birds", img: "bird", unlock: () => true, text: "Ducks, herons and cranes travel thousands of kilometres each year, relying on wetlands as safe rest stops full of food and fresh water." },
+  { id: "wetlandwildlife", topic: "Wetland Wildlife", img: "turtle", unlock: () => true, text: "Frogs, turtles, dragonflies and wading birds all depend on the wetland — a single pool can shelter hundreds of species." },
 ];
 
 // ---------------------------------------------------------------------
