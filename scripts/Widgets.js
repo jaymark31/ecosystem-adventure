@@ -163,5 +163,12 @@ export function makeToggle(scene, x, y, value, onChange, large = 1) {
     AudioManager.sfx("click");
     onChange(next);
   });
+  // Allow external code (e.g. the FullscreenManager change event) to
+  // refresh the visual without a tap, so it never goes stale.
+  img.setValue = (next) => {
+    value = !!next;
+    img.setScale(value ? 1 : 0.9);
+    img.setTint(value ? C.greenLight : 0x777777);
+  };
   return img;
 }

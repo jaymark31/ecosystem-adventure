@@ -7,6 +7,8 @@ import { GAME_VERSION, GAME_TITLE } from "./scripts/Utilities.js";
 import SaveManager from "./scripts/SaveManager.js";
 import GameState from "./scripts/GameState.js";
 import TouchControls from "./scripts/TouchControls.js";
+import DisplayManager from "./scripts/DisplayManager.js";
+import FullscreenManager from "./scripts/FullscreenManager.js";
 
 import BootScene from "./scenes/BootScene.js";
 import MainMenuScene from "./scenes/MainMenuScene.js";
@@ -27,6 +29,13 @@ import VictoryScene from "./scenes/VictoryScene.js";
 // game boots so audio and UI reflect the player's preferences immediately.
 SaveManager.load();
 
+// Pick a default graphics quality from the device capabilities — but only
+// until the player chooses one manually (GameState.settings.graphicsAuto
+// flips to false when they do). Tables → medium, phones → low, desktop → high.
+if (GameState.settings.graphicsAuto) {
+  GameState.applySettings({ graphicsQuality: DisplayManager.detectGraphicsQuality() });
+}
+
 document.title = `${GAME_TITLE} v${GAME_VERSION}`;
 
 // Sync accessibility CSS classes on <body> so every screen inherits them.
@@ -42,6 +51,7 @@ function applyGameAccessibility() {
 }
 applyGameAccessibility();
 window.applyGameAccessibility = applyGameAccessibility;
+window.GameState = GameState;
 
 // ---------------------------------------------------------------------
 // Global error overlay (scene crashes, unhandled errors, module failures)
@@ -117,15 +127,18 @@ const config = {
 // Expose the instance so tools/console can inspect it during development.
 window.game = new Phaser.Game(config);
 
+// Wire up display helpers (device classes, rotate prompt, resize events)
+// and the fullscreen manager (state sync + enter/exit notifications).
+DisplayManager.initDisplayManager(window.game);
+FullscreenManager.initFullscreenManager();
+
 // Surface Phaser-level failures (bad scene boot, asset errors, etc.)
 window.game.events.on(Phaser.Core.Events.ERROR, (err) => {
   if (err && err.message) showFatalError(err.message);
 });
 
 // Enter fullscreen at boot if the player enabled it previously.
-if (GameState.settings.fullscreen && document.documentElement.requestFullscreen) {
-  document.documentElement.requestFullscreen().catch(() => {});
-}
+if (GameState.settings.fullscreen) FullscreenManager.enterFullscreen();
 
 // Reposition the virtual touch controls whenever Phaser resizes the canvas
 // (e.g. device rotation / window resize) so they always match the play area.

@@ -8,6 +8,7 @@
 import GameState from "../scripts/GameState.js";
 import SaveManager from "../scripts/SaveManager.js";
 import AudioManager from "../scripts/AudioManager.js";
+import FullscreenManager from "../scripts/FullscreenManager.js";
 import { PALETTE as C, choose, FACTS, GAME_VERSION } from "../scripts/Utilities.js";
 import { FONT, makeButton, makePanel, Slider, makeToggle } from "../scripts/Widgets.js";
 
@@ -25,6 +26,7 @@ export default class MainMenuScene extends Phaser.Scene {
     this._buildBackground();
     this._buildTitle();
     this._buildButtons();
+    this._buildFullscreenButton();
 
     // First interaction unlocks audio fully (some browsers defer).
     this.input.once("pointerdown", () => AudioManager.unlock());
@@ -37,8 +39,18 @@ export default class MainMenuScene extends Phaser.Scene {
     this.keyboard.on("keydown-S", () => this._nav(1));
     this.keyboard.on("keydown-ENTER", () => this._activate());
     this.keyboard.on("keydown-SPACE", () => this._activate());
+    this.keyboard.on("keydown-F", () => FullscreenManager.toggleFullscreen());
     this.focusIndex = 0;
     this._setFocus(0, this.buttons);
+
+    // Keep the corner button + settings toggle in sync with the real
+    // browser fullscreen state (ESC / F can change it behind our back).
+    this._onFsChange = (e) => {
+      const on = e.detail.fullscreen;
+      this.fsBtn._label.setText(on ? "⛶  Exit Fullscreen" : "⛶  Fullscreen");
+      if (this.fsToggle) this.fsToggle.setValue(on);
+    };
+    window.addEventListener("ec:fullscreenchange", this._onFsChange);
 
     this.events.once("shutdown", () => {
       this.keyboard.removeAllListeners("keydown-UP");
@@ -47,7 +59,22 @@ export default class MainMenuScene extends Phaser.Scene {
       this.keyboard.removeAllListeners("keydown-S");
       this.keyboard.removeAllListeners("keydown-ENTER");
       this.keyboard.removeAllListeners("keydown-SPACE");
+      this.keyboard.removeAllListeners("keydown-F");
+      if (this._onFsChange) window.removeEventListener("ec:fullscreenchange", this._onFsChange);
     });
+  }
+
+  /** Compact fullscreen toggle pinned to the top-right of the menu. */
+  _buildFullscreenButton() {
+    const w = this.scale.width;
+    const btn = makeButton(this, w - 86, 40, "⛶  Fullscreen", () => FullscreenManager.toggleFullscreen(), {
+      w: 150,
+      h: 34,
+      large: 1,
+      fontSize: 13,
+    });
+    btn.setDepth(500);
+    this.fsBtn = btn;
   }
 
   // ==================================================================
@@ -363,7 +390,7 @@ export default class MainMenuScene extends Phaser.Scene {
     ["low", "medium", "high"].forEach((q, i) => {
       const active = (GameState.settings.graphicsQuality || "high") === q;
       const btn = makeButton(this, w / 2 - 115 + i * 120, y + 30, q[0].toUpperCase() + q.slice(1), () => {
-        GameState.applySettings({ graphicsQuality: q });
+        GameState.applySettings({ graphicsQuality: q, graphicsAuto: false });
         if (window.applyGameAccessibility) window.applyGameAccessibility();
         this._rebuildSettings();
       }, {
@@ -392,16 +419,21 @@ export default class MainMenuScene extends Phaser.Scene {
       this.settingsLayer.add(
         this.add.text(colX[col], y + 6, txt, { fontFamily: FONT, fontSize: 15, color: "#f7f1e3" }).setOrigin(0, 0.5)
       );
-      const tg = makeToggle(this, colX[col] + 175, y + 6, !!GameState.settings[key], (val) => {
-        GameState.applySettings({ [key]: val });
+      const initial = key === "fullscreen" ? FullscreenManager.isFullscreenActive() : !!GameState.settings[key];
+      const tg = makeToggle(this, colX[col] + 175, y + 6, initial, (val) => {
         if (key === "fullscreen") {
-          if (val) this.scale.startFullscreen();
-          else this.scale.stopFullscreen();
+          // Let the FullscreenManager drive the real API call; the native
+          // fullscreenchange event keeps GameState + this toggle in sync.
+          FullscreenManager.toggleFullscreen();
+          SaveManager.save();
+          return;
         }
+        GameState.applySettings({ [key]: val });
         if (window.applyGameAccessibility) window.applyGameAccessibility();
         SaveManager.save();
       });
       this.settingsLayer.add(tg);
+      if (key === "fullscreen") this.fsToggle = tg;
       y += 46;
     });
 

@@ -14,6 +14,7 @@
 
 import GameState from "./GameState.js";
 import AudioManager from "./AudioManager.js";
+import FullscreenManager from "./FullscreenManager.js";
 import { PALETTE as C } from "./Utilities.js";
 import { FONT, makeButton, Slider, makeToggle } from "./Widgets.js";
 import { ITEMS } from "./Item.js";
@@ -201,6 +202,13 @@ export default class UI {
     if (this.pauseShown) return;
     this.pauseShown = true;
     const s = this.scene;
+
+    // Keep the settings fullscreen toggle live while the pause menu is up.
+    this._onFsChange = (e) => {
+      if (this._fsBox) this._fsBox.setValue(e.detail.fullscreen);
+    };
+    window.addEventListener("ec:fullscreenchange", this._onFsChange);
+
     this.pauseLayer = s.add.container(0, 0).setScrollFactor(0).setDepth(400);
 
     const dim = s.add.graphics();
@@ -292,17 +300,20 @@ export default class UI {
       this.settingsLayer.add(
         s.add.text(colX[col], y + 12, label, { fontFamily: FONT, fontSize: this.fs(14), color: "#f7f1e3" }).setOrigin(0, 0.5)
       );
-      const on = !!GameState.settings[key];
-      const box = makeToggle(this.scene, colX[col] + 160, y + 12, on, (val) => {
-        GameState.applySettings({ [key]: val });
+      const initial = key === "fullscreen" ? FullscreenManager.isFullscreenActive() : !!GameState.settings[key];
+      const box = makeToggle(this.scene, colX[col] + 160, y + 12, initial, (val) => {
         if (key === "fullscreen") {
-          if (val) s.scale.startFullscreen();
-          else s.scale.stopFullscreen();
+          // The FullscreenManager drives the API call; the native
+          // fullscreenchange event syncs GameState + this toggle.
+          FullscreenManager.toggleFullscreen();
+          return;
         }
+        GameState.applySettings({ [key]: val });
         if (window.applyGameAccessibility) window.applyGameAccessibility();
         handlers.onSettingsChanged && handlers.onSettingsChanged();
       });
       this.settingsLayer.add(box);
+      if (key === "fullscreen") this._fsBox = box;
       if (col === 1) y += 44;
     });
 
@@ -316,10 +327,15 @@ export default class UI {
 
   hidePauseMenu() {
     this.pauseShown = false;
+    if (this._onFsChange) {
+      window.removeEventListener("ec:fullscreenchange", this._onFsChange);
+      this._onFsChange = null;
+    }
     if (this.pauseLayer) this.pauseLayer.destroy(true);
     this.pauseLayer = null;
     if (this.settingsLayer) this.settingsLayer.destroy(true);
     this.settingsLayer = null;
     this.settingsShown = false;
+    this._fsBox = null;
   }
 }

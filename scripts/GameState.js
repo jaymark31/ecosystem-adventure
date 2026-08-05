@@ -46,6 +46,7 @@ const GameState = {
     reducedMotion: false, // reduce camera shake / particles
     subtitles: false, // show text captions for audio cues
     graphicsQuality: "high", // "low" | "medium" | "high"
+    graphicsAuto: true, // true until the player picks a quality manually
     tutorial: true,
   },
 

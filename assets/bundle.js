@@ -50,6 +50,7 @@ const GameState = {
     reducedMotion: false, // reduce camera shake / particles
     subtitles: false, // show text captions for audio cues
     graphicsQuality: "high", // "low" | "medium" | "high"
+    graphicsAuto: true, // true until the player picks a quality manually
     tutorial: true,
   },
 
@@ -1749,6 +1750,13 @@ function makeToggle(scene, x, y, value, onChange, large = 1) {
     AudioManager.sfx("click");
     onChange(next);
   });
+  // Allow external code (e.g. the FullscreenManager change event) to
+  // refresh the visual without a tap, so it never goes stale.
+  img.setValue = (next) => {
+    value = !!next;
+    img.setScale(value ? 1 : 0.9);
+    img.setTint(value ? C.greenLight : 0x777777);
+  };
   return img;
 }
 
@@ -2041,6 +2049,141 @@ class DialogueManager {
   }
 }
 
+/* --- scripts/DisplayManager.js --- */
+/* =====================================================================
+   DisplayManager
+   Device/capability detection + presentation helpers that stay separate
+   from gameplay logic:
+
+     - hasCoarseTouch()   -> is this a touch-primary (mobile) device?
+     - getDeviceKind()    -> "phone" | "tablet" | "desktop"
+     - detectGraphicsQuality() -> sensible default based on the device
+     - applyDeviceClasses()    -> ec-touch / ec-phone / ec-tablet CSS classes
+     - rotate overlay          -> friendly "rotate your device" prompt on
+                                 touch devices in portrait; hides itself
+                                 automatically when landscape returns.
+
+   Also re-broadcasts Phaser's Scale-Manager resize as a window
+   "ec:resize" CustomEvent for any DOM UI (e.g. virtual controls) that
+   wants to follow canvas size changes. Safe to import in Node.
+   ===================================================================== */
+
+const ecDmHasWindow = typeof window !== "undefined";
+
+/** True for coarse-pointer / touch-primary devices (phones, tablets). */
+function hasCoarseTouch() {
+  if (!ecDmHasWindow) return false;
+  try {
+    if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) return true;
+    if (window.matchMedia && window.matchMedia("(hover: none)").matches) return true;
+  } catch (_) {
+    /* older browsers: fall back to ontouchstart */
+  }
+  return "ontouchstart" in window && navigator.maxTouchPoints > 0;
+}
+
+/** "phone" | "tablet" | "desktop" based on input + screen size. */
+function getDeviceKind() {
+  if (!ecDmHasWindow) return "desktop";
+  if (!hasCoarseTouch()) return "desktop";
+  const w = Math.min(screen.width, screen.height);
+  if (w >= 768) return "tablet";
+  return "phone";
+}
+
+/**
+ * Choose a sensible default graphics quality. A player who has already
+ * picked a quality manually is never overridden (main.js only calls this
+ * while GameState.settings.graphicsAuto is true).
+ */
+function detectGraphicsQuality() {
+  if (!ecDmHasWindow) return "high";
+  // Low-memory devices always drop to low.
+  if (navigator.deviceMemory && navigator.deviceMemory <= 2) return "low";
+  const kind = getDeviceKind();
+  if (kind === "desktop") {
+    // Weak desktop CPUs (e.g. older laptops) get a lighter profile too.
+    if (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) return "medium";
+    return "high";
+  }
+  if (kind === "phone") return "low";
+  return "medium"; // tablets
+}
+
+/** Mirror the device profile onto <body> for CSS hooks. */
+function applyDeviceClasses() {
+  if (!ecDmHasWindow) return;
+  const body = document.body;
+  const kind = getDeviceKind();
+  body.classList.toggle("ec-touch", hasCoarseTouch());
+  body.classList.toggle("ec-phone", kind === "phone");
+  body.classList.toggle("ec-tablet", kind === "tablet");
+  body.classList.toggle("ec-desktop", kind === "desktop");
+}
+
+// ---------------------------------------------------------------------
+// Rotate / orientation overlay (touch devices in portrait)
+// ---------------------------------------------------------------------
+let ecRotateOverlay = null;
+let ecRotateDismissed = false;
+
+function isPortraitNow() {
+  try {
+    if (window.matchMedia && window.matchMedia("(orientation: portrait)").matches) return true;
+  } catch (_) {
+    /* fall through */
+  }
+  return window.innerHeight > window.innerWidth;
+}
+
+function updateRotateOverlay() {
+  if (!ecRotateOverlay) return;
+  const show = hasCoarseTouch() && isPortraitNow() && !ecRotateDismissed;
+  ecRotateOverlay.classList.toggle("show", show);
+}
+
+function buildRotateOverlay() {
+  if (!ecDmHasWindow || ecRotateOverlay) return;
+  const wrap = document.createElement("div");
+  wrap.id = "ec-rotate-overlay";
+  wrap.innerHTML =
+    '<div class="ro-card">' +
+    '<div class="ro-icon" aria-hidden="true">🔄</div>' +
+    '<div class="ro-title">Rotate your device</div>' +
+    '<div class="ro-text">Landscape mode gives you the best view of this game. Flip your device sideways to continue.</div>' +
+    '<button type="button" id="ec-rotate-dismiss">Continue anyway</button>' +
+    "</div>";
+  document.body.appendChild(wrap);
+  ecRotateOverlay = wrap;
+  const btn = wrap.querySelector("#ec-rotate-dismiss");
+  if (btn) btn.addEventListener("click", () => {
+    ecRotateDismissed = true;
+    updateRotateOverlay();
+  });
+  window.addEventListener("resize", updateRotateOverlay);
+  window.addEventListener("orientationchange", updateRotateOverlay);
+  updateRotateOverlay();
+}
+
+/**
+ * Wire up device classes, the rotate overlay and scale/resize
+ * broadcasting. Call once after `new Phaser.Game(config)`.
+ * @param {Phaser.Game} game
+ */
+function initDisplayManager(game) {
+  if (!ecDmHasWindow) return;
+  applyDeviceClasses();
+  buildRotateOverlay();
+  if (game && game.scale && game.scale.on) {
+    game.scale.on("resize", () => {
+      const d = game.scale.displaySize || {};
+      window.dispatchEvent(new CustomEvent("ec:resize", { detail: { width: d.width, height: d.height } }));
+    });
+  }
+}
+
+const DisplayManager = { hasCoarseTouch, getDeviceKind, detectGraphicsQuality, applyDeviceClasses, initDisplayManager };
+
 /* --- scripts/EcosystemHealthManager.js --- */
 /* =====================================================================
    EcosystemHealthManager
@@ -2305,6 +2448,105 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
     }
   }
 }
+
+/* --- scripts/FullscreenManager.js --- */
+/* =====================================================================
+   FullscreenManager
+   Thin, reusable wrapper around the browser Fullscreen API. Keeps the
+   persisted GameState.settings.fullscreen flag in sync with the real
+   browser state (important because ESC / F exit fullscreen without the
+   game knowing), shows a small DOM notification on enter/exit, and emits
+   a window "ec:fullscreenchange" event that UI (menu buttons, toggles)
+   can listen to so their visuals never go stale.
+
+   The notification is a DOM element, not a Phaser object, so it works
+   from any scene (or none). All calls are guarded for non-browser
+   environments so the module is safe to import in Node.
+   ===================================================================== */
+
+
+
+const ecFsHasWindow = typeof window !== "undefined";
+
+let ecFsToast = null;
+let ecFsToastTimer = null;
+
+/** True when the browser supports the Fullscreen API. */
+function ecFsSupported() {
+  return ecFsHasWindow && typeof document !== "undefined" && !!document.documentElement.requestFullscreen;
+}
+
+/** True while an element of the page is actually fullscreen. */
+function isFullscreenActive() {
+  return ecFsHasWindow && !!document.fullscreenElement;
+}
+
+/** Show a small, transient status pill (used for enter/exit notices). */
+function notifyFullscreenToast(message) {
+  if (!ecFsHasWindow) return;
+  if (!ecFsToast) {
+    ecFsToast = document.createElement("div");
+    ecFsToast.id = "ec-fs-toast";
+    ecFsToast.setAttribute("role", "status");
+    document.body.appendChild(ecFsToast);
+  }
+  ecFsToast.textContent = message;
+  ecFsToast.classList.add("show");
+  if (ecFsToastTimer) clearTimeout(ecFsToastTimer);
+  ecFsToastTimer = setTimeout(() => {
+    ecFsToast.classList.remove("show");
+    ecFsToastTimer = null;
+  }, 1800);
+}
+
+/** Enter fullscreen (browser fullscreen, exits via ESC or the API). */
+function enterFullscreen() {
+  if (!ecFsSupported()) {
+    notifyFullscreenToast("Fullscreen is not supported on this device");
+    return;
+  }
+  const req = document.documentElement.requestFullscreen();
+  if (req && req.catch) req.catch(() => notifyFullscreenToast("Fullscreen was blocked by the browser"));
+}
+
+/** Leave fullscreen if the browser is in it. */
+function exitFullscreen() {
+  if (!ecFsHasWindow || !document.exitFullscreen) return;
+  if (document.fullscreenElement) document.exitFullscreen();
+}
+
+/** Toggle fullscreen on/off (used by menu buttons and the F key). */
+function toggleFullscreen() {
+  if (isFullscreenActive()) exitFullscreen();
+  else enterFullscreen();
+}
+
+/** Mirror the browser's fullscreen state back into GameState.settings. */
+function syncFullscreenState() {
+  const on = isFullscreenActive();
+  if (GameState.settings.fullscreen !== on) GameState.settings.fullscreen = on;
+}
+
+/** Native fullscreenchange handler: sync state, toast, notify UI. */
+function handleFullscreenChange() {
+  syncFullscreenState();
+  const on = isFullscreenActive();
+  notifyFullscreenToast(on ? "Fullscreen on — press ESC to exit" : "Fullscreen off");
+  if (ecFsHasWindow) {
+    window.dispatchEvent(new CustomEvent("ec:fullscreenchange", { detail: { fullscreen: on } }));
+  }
+}
+
+/** Wire up native listeners once (call after the Phaser game is created). */
+function initFullscreenManager() {
+  if (!ecFsHasWindow) return;
+  document.addEventListener("fullscreenchange", handleFullscreenChange);
+  // Safari still uses the prefixed event.
+  document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
+  syncFullscreenState();
+}
+
+const FullscreenManager = { isFullscreenActive, enterFullscreen, exitFullscreen, toggleFullscreen, initFullscreenManager };
 
 /* --- scripts/HUDManager.js --- */
 /* =====================================================================
@@ -7825,6 +8067,7 @@ class TextureFactory {
 
 
 
+
 const hasWindow = typeof window !== "undefined";
 
 function detectTouch() {
@@ -7883,6 +8126,7 @@ function positionControls() {
   const s = Math.max(0.72, Math.min(1.3, Math.min(rect.width, rect.height) / 600));
   root.style.setProperty("--tc", s);
   const padX = 16 + readSafe("--ea-safe-x", 0);
+  const padT = 12 + readSafe("--ea-safe-t", 0);
   const padB = 18 + readSafe("--ea-safe-b", 0);
   const el = (sel) => root.querySelector(sel);
   el(".tc-joy").style.left = `${rect.left + padX + JOY_R * s}px`;
@@ -7895,6 +8139,8 @@ function positionControls() {
   el(".tc-inv").style.top = `${rect.bottom - padB - 156 * s}px`;
   el(".tc-pause").style.left = `${rect.right - padX - 152 * s}px`;
   el(".tc-pause").style.top = `${rect.bottom - padB - 156 * s}px`;
+  el(".tc-fs").style.left = `${rect.right - padX - 32 * s}px`;
+  el(".tc-fs").style.top = `${rect.top + padT + 32 * s}px`;
 }
 
 function show() {
@@ -7935,7 +8181,8 @@ function build() {
     '<button class="tc-btn tc-action" type="button" aria-label="Action">🌱</button>' +
     '<button class="tc-btn tc-run" type="button" aria-label="Run">⚡</button>' +
     '<button class="tc-btn tc-inv" type="button" aria-label="Inventory">🎒</button>' +
-    '<button class="tc-btn tc-pause" type="button" aria-label="Pause">⏸</button>';
+    '<button class="tc-btn tc-pause" type="button" aria-label="Pause">⏸</button>' +
+    '<button class="tc-btn tc-fs" type="button" aria-label="Toggle fullscreen">⛶</button>';
   document.body.appendChild(root);
 
   const s = Math.max(0.72, Math.min(1.3, Math.min(window.innerWidth, window.innerHeight) / 600));
@@ -8024,35 +8271,15 @@ function build() {
   bindTap(root.querySelector(".tc-pause"), () => {
     presses.pause = true;
   });
+  bindTap(root.querySelector(".tc-fs"), () => {
+    FullscreenManager.toggleFullscreen();
+  });
   bindHold(root.querySelector(".tc-run"), (v) => {
     held.run = v;
   });
 
   window.addEventListener("resize", positionControls);
   window.addEventListener("orientationchange", positionControls);
-
-  const hint = document.createElement("div");
-  hint.id = "tc-rotate-hint";
-  hint.textContent = "🔁 Rotate your device for a bigger view";
-  document.body.appendChild(hint);
-  const updateHint = () => {
-    let portrait = false;
-    try {
-      portrait = window.matchMedia("(orientation: portrait)").matches;
-    } catch (_) {
-      portrait = window.innerHeight > window.innerWidth;
-    }
-    hint.style.display = portrait ? "block" : "none";
-  };
-  window.addEventListener("resize", updateHint);
-  window.addEventListener("orientationchange", updateHint);
-  updateHint();
-  setTimeout(() => {
-    if (hint.parentNode) hint.parentNode.removeChild(hint);
-  }, 6000);
-  hint.addEventListener("click", () => {
-    if (hint.parentNode) hint.parentNode.removeChild(hint);
-  });
 }
 
 if (TOUCH && hasWindow) {
@@ -8075,6 +8302,7 @@ const TouchControls = { isTouchDevice, getHeld, consumePresses, show, hide, bind
    HUDManager. All elements here use scrollFactor(0) so they stay fixed to
    the screen while the camera follows the player.
    ===================================================================== */
+
 
 
 
@@ -8265,6 +8493,13 @@ class UI {
     if (this.pauseShown) return;
     this.pauseShown = true;
     const s = this.scene;
+
+    // Keep the settings fullscreen toggle live while the pause menu is up.
+    this._onFsChange = (e) => {
+      if (this._fsBox) this._fsBox.setValue(e.detail.fullscreen);
+    };
+    window.addEventListener("ec:fullscreenchange", this._onFsChange);
+
     this.pauseLayer = s.add.container(0, 0).setScrollFactor(0).setDepth(400);
 
     const dim = s.add.graphics();
@@ -8356,17 +8591,20 @@ class UI {
       this.settingsLayer.add(
         s.add.text(colX[col], y + 12, label, { fontFamily: FONT, fontSize: this.fs(14), color: "#f7f1e3" }).setOrigin(0, 0.5)
       );
-      const on = !!GameState.settings[key];
-      const box = makeToggle(this.scene, colX[col] + 160, y + 12, on, (val) => {
-        GameState.applySettings({ [key]: val });
+      const initial = key === "fullscreen" ? FullscreenManager.isFullscreenActive() : !!GameState.settings[key];
+      const box = makeToggle(this.scene, colX[col] + 160, y + 12, initial, (val) => {
         if (key === "fullscreen") {
-          if (val) s.scale.startFullscreen();
-          else s.scale.stopFullscreen();
+          // The FullscreenManager drives the API call; the native
+          // fullscreenchange event syncs GameState + this toggle.
+          FullscreenManager.toggleFullscreen();
+          return;
         }
+        GameState.applySettings({ [key]: val });
         if (window.applyGameAccessibility) window.applyGameAccessibility();
         handlers.onSettingsChanged && handlers.onSettingsChanged();
       });
       this.settingsLayer.add(box);
+      if (key === "fullscreen") this._fsBox = box;
       if (col === 1) y += 44;
     });
 
@@ -8380,11 +8618,16 @@ class UI {
 
   hidePauseMenu() {
     this.pauseShown = false;
+    if (this._onFsChange) {
+      window.removeEventListener("ec:fullscreenchange", this._onFsChange);
+      this._onFsChange = null;
+    }
     if (this.pauseLayer) this.pauseLayer.destroy(true);
     this.pauseLayer = null;
     if (this.settingsLayer) this.settingsLayer.destroy(true);
     this.settingsLayer = null;
     this.settingsShown = false;
+    this._fsBox = null;
   }
 }
 
@@ -8397,6 +8640,7 @@ class UI {
    mission tracking, HUD, hazards, particles, audio and checkpoints — is
    implemented here to avoid duplicated code.
    ===================================================================== */
+
 
 
 
@@ -8650,7 +8894,7 @@ class BaseLevel extends Phaser.Scene {
 
     // Pause / fullscreen hotkeys
     if (Phaser.Input.Keyboard.JustDown(this.keys.ESC) || touch.pause) this._togglePause();
-    if (Phaser.Input.Keyboard.JustDown(this.keys.F)) this.scale.toggleFullscreen();
+    if (Phaser.Input.Keyboard.JustDown(this.keys.F)) FullscreenManager.toggleFullscreen();
 
     // ---- Timer ------------------------------------------------------
     GameState.elapsedLevelTime += delta / 1000;
@@ -9696,10 +9940,12 @@ class BaseLevel extends Phaser.Scene {
   }
 
   _spawnAmbientParticles() {
-    // Respect reduced-motion / low-graphics settings: ambient weather and
-    // leaf particles are pure decoration, so they can be safely skipped.
+    // Respect reduced-motion / graphics-quality settings: ambient weather
+    // and leaf particles are pure decoration, so low quality skips them
+    // entirely and medium quality emits them more sparsely.
     const gfx = GameState.settings;
     if (gfx.reducedMotion || gfx.graphicsQuality === "low") return;
+    const freqMul = gfx.graphicsQuality === "medium" ? 2.6 : 1;
     const kind = this.levelConfig.particles;
     const w = this.W;
     const h = this.H;
@@ -9713,7 +9959,7 @@ class BaseLevel extends Phaser.Scene {
           speedX: { min: -20, max: 20 },
           scale: { start: 0.8, end: 0.3 },
           alpha: { start: 0.5, end: 0 },
-          frequency: 300,
+          frequency: Math.round(300 * freqMul),
         })
         .setDepth(1);
     } else if (kind === "sparkles") {
@@ -9725,7 +9971,7 @@ class BaseLevel extends Phaser.Scene {
           speedY: { min: -60, max: -20 },
           scale: { start: 0.6, end: 0.2 },
           alpha: { start: 0.6, end: 0 },
-          frequency: 400,
+          frequency: Math.round(400 * freqMul),
         })
         .setDepth(1);
     } else if (kind === "petals") {
@@ -9739,7 +9985,7 @@ class BaseLevel extends Phaser.Scene {
           angle: { min: -10, max: 10 },
           scale: { start: 0.9, end: 0.3 },
           alpha: { start: 0.8, end: 0.1 },
-          frequency: 400,
+          frequency: Math.round(400 * freqMul),
         })
         .setDepth(1);
     } else if (kind === "rain") {
@@ -9752,7 +9998,7 @@ class BaseLevel extends Phaser.Scene {
           speedX: { min: -40, max: -10 },
           scale: { start: 1, end: 1 },
           alpha: { start: 0.6, end: 0.4 },
-          frequency: 20,
+          frequency: Math.max(30, Math.round(20 * freqMul)),
         })
         .setDepth(1);
     } else if (kind === "snow") {
@@ -9765,7 +10011,7 @@ class BaseLevel extends Phaser.Scene {
           speedX: { min: -15, max: 15 },
           scale: { start: 1, end: 0.5 },
           alpha: { start: 0.9, end: 0.4 },
-          frequency: 220,
+          frequency: Math.round(220 * freqMul),
         })
         .setDepth(1);
     }
@@ -11956,6 +12202,7 @@ class LevelSelectScene extends Phaser.Scene {
 
 
 
+
 var C = PALETTE;
 
 
@@ -11973,6 +12220,7 @@ class MainMenuScene extends Phaser.Scene {
     this._buildBackground();
     this._buildTitle();
     this._buildButtons();
+    this._buildFullscreenButton();
 
     // First interaction unlocks audio fully (some browsers defer).
     this.input.once("pointerdown", () => AudioManager.unlock());
@@ -11985,8 +12233,18 @@ class MainMenuScene extends Phaser.Scene {
     this.keyboard.on("keydown-S", () => this._nav(1));
     this.keyboard.on("keydown-ENTER", () => this._activate());
     this.keyboard.on("keydown-SPACE", () => this._activate());
+    this.keyboard.on("keydown-F", () => FullscreenManager.toggleFullscreen());
     this.focusIndex = 0;
     this._setFocus(0, this.buttons);
+
+    // Keep the corner button + settings toggle in sync with the real
+    // browser fullscreen state (ESC / F can change it behind our back).
+    this._onFsChange = (e) => {
+      const on = e.detail.fullscreen;
+      this.fsBtn._label.setText(on ? "⛶  Exit Fullscreen" : "⛶  Fullscreen");
+      if (this.fsToggle) this.fsToggle.setValue(on);
+    };
+    window.addEventListener("ec:fullscreenchange", this._onFsChange);
 
     this.events.once("shutdown", () => {
       this.keyboard.removeAllListeners("keydown-UP");
@@ -11995,7 +12253,22 @@ class MainMenuScene extends Phaser.Scene {
       this.keyboard.removeAllListeners("keydown-S");
       this.keyboard.removeAllListeners("keydown-ENTER");
       this.keyboard.removeAllListeners("keydown-SPACE");
+      this.keyboard.removeAllListeners("keydown-F");
+      if (this._onFsChange) window.removeEventListener("ec:fullscreenchange", this._onFsChange);
     });
+  }
+
+  /** Compact fullscreen toggle pinned to the top-right of the menu. */
+  _buildFullscreenButton() {
+    const w = this.scale.width;
+    const btn = makeButton(this, w - 86, 40, "⛶  Fullscreen", () => FullscreenManager.toggleFullscreen(), {
+      w: 150,
+      h: 34,
+      large: 1,
+      fontSize: 13,
+    });
+    btn.setDepth(500);
+    this.fsBtn = btn;
   }
 
   // ==================================================================
@@ -12311,7 +12584,7 @@ class MainMenuScene extends Phaser.Scene {
     ["low", "medium", "high"].forEach((q, i) => {
       const active = (GameState.settings.graphicsQuality || "high") === q;
       const btn = makeButton(this, w / 2 - 115 + i * 120, y + 30, q[0].toUpperCase() + q.slice(1), () => {
-        GameState.applySettings({ graphicsQuality: q });
+        GameState.applySettings({ graphicsQuality: q, graphicsAuto: false });
         if (window.applyGameAccessibility) window.applyGameAccessibility();
         this._rebuildSettings();
       }, {
@@ -12340,16 +12613,21 @@ class MainMenuScene extends Phaser.Scene {
       this.settingsLayer.add(
         this.add.text(colX[col], y + 6, txt, { fontFamily: FONT, fontSize: 15, color: "#f7f1e3" }).setOrigin(0, 0.5)
       );
-      const tg = makeToggle(this, colX[col] + 175, y + 6, !!GameState.settings[key], (val) => {
-        GameState.applySettings({ [key]: val });
+      const initial = key === "fullscreen" ? FullscreenManager.isFullscreenActive() : !!GameState.settings[key];
+      const tg = makeToggle(this, colX[col] + 175, y + 6, initial, (val) => {
         if (key === "fullscreen") {
-          if (val) this.scale.startFullscreen();
-          else this.scale.stopFullscreen();
+          // Let the FullscreenManager drive the real API call; the native
+          // fullscreenchange event keeps GameState + this toggle in sync.
+          FullscreenManager.toggleFullscreen();
+          SaveManager.save();
+          return;
         }
+        GameState.applySettings({ [key]: val });
         if (window.applyGameAccessibility) window.applyGameAccessibility();
         SaveManager.save();
       });
       this.settingsLayer.add(tg);
+      if (key === "fullscreen") this.fsToggle = tg;
       y += 46;
     });
 
@@ -15484,9 +15762,18 @@ class WetlandScene extends BaseLevel {
 
 
 
+
+
 // Restore persisted settings (music volume, sfx volume, etc.) before the
 // game boots so audio and UI reflect the player's preferences immediately.
 SaveManager.load();
+
+// Pick a default graphics quality from the device capabilities — but only
+// until the player chooses one manually (GameState.settings.graphicsAuto
+// flips to false when they do). Tables → medium, phones → low, desktop → high.
+if (GameState.settings.graphicsAuto) {
+  GameState.applySettings({ graphicsQuality: DisplayManager.detectGraphicsQuality() });
+}
 
 document.title = `${GAME_TITLE} v${GAME_VERSION}`;
 
@@ -15503,6 +15790,7 @@ function applyGameAccessibility() {
 }
 applyGameAccessibility();
 window.applyGameAccessibility = applyGameAccessibility;
+window.GameState = GameState;
 
 // ---------------------------------------------------------------------
 // Global error overlay (scene crashes, unhandled errors, module failures)
@@ -15578,15 +15866,18 @@ const config = {
 // Expose the instance so tools/console can inspect it during development.
 window.game = new Phaser.Game(config);
 
+// Wire up display helpers (device classes, rotate prompt, resize events)
+// and the fullscreen manager (state sync + enter/exit notifications).
+DisplayManager.initDisplayManager(window.game);
+FullscreenManager.initFullscreenManager();
+
 // Surface Phaser-level failures (bad scene boot, asset errors, etc.)
 window.game.events.on(Phaser.Core.Events.ERROR, (err) => {
   if (err && err.message) showFatalError(err.message);
 });
 
 // Enter fullscreen at boot if the player enabled it previously.
-if (GameState.settings.fullscreen && document.documentElement.requestFullscreen) {
-  document.documentElement.requestFullscreen().catch(() => {});
-}
+if (GameState.settings.fullscreen) FullscreenManager.enterFullscreen();
 
 // Reposition the virtual touch controls whenever Phaser resizes the canvas
 // (e.g. device rotation / window resize) so they always match the play area.

@@ -27,6 +27,7 @@ import { getSignboard, splitIntoLines } from "../scripts/InteractiveContent.js";
 import { ITEMS, TOOL_FOR_ACTION } from "../scripts/Item.js";
 import UI from "../scripts/UI.js";
 import TouchControls from "../scripts/TouchControls.js";
+import FullscreenManager from "../scripts/FullscreenManager.js";
 import {
   DIFFICULTIES,
   mulberry32,
@@ -266,7 +267,7 @@ export default class BaseLevel extends Phaser.Scene {
 
     // Pause / fullscreen hotkeys
     if (Phaser.Input.Keyboard.JustDown(this.keys.ESC) || touch.pause) this._togglePause();
-    if (Phaser.Input.Keyboard.JustDown(this.keys.F)) this.scale.toggleFullscreen();
+    if (Phaser.Input.Keyboard.JustDown(this.keys.F)) FullscreenManager.toggleFullscreen();
 
     // ---- Timer ------------------------------------------------------
     GameState.elapsedLevelTime += delta / 1000;
@@ -1312,10 +1313,12 @@ export default class BaseLevel extends Phaser.Scene {
   }
 
   _spawnAmbientParticles() {
-    // Respect reduced-motion / low-graphics settings: ambient weather and
-    // leaf particles are pure decoration, so they can be safely skipped.
+    // Respect reduced-motion / graphics-quality settings: ambient weather
+    // and leaf particles are pure decoration, so low quality skips them
+    // entirely and medium quality emits them more sparsely.
     const gfx = GameState.settings;
     if (gfx.reducedMotion || gfx.graphicsQuality === "low") return;
+    const freqMul = gfx.graphicsQuality === "medium" ? 2.6 : 1;
     const kind = this.levelConfig.particles;
     const w = this.W;
     const h = this.H;
@@ -1329,7 +1332,7 @@ export default class BaseLevel extends Phaser.Scene {
           speedX: { min: -20, max: 20 },
           scale: { start: 0.8, end: 0.3 },
           alpha: { start: 0.5, end: 0 },
-          frequency: 300,
+          frequency: Math.round(300 * freqMul),
         })
         .setDepth(1);
     } else if (kind === "sparkles") {
@@ -1341,7 +1344,7 @@ export default class BaseLevel extends Phaser.Scene {
           speedY: { min: -60, max: -20 },
           scale: { start: 0.6, end: 0.2 },
           alpha: { start: 0.6, end: 0 },
-          frequency: 400,
+          frequency: Math.round(400 * freqMul),
         })
         .setDepth(1);
     } else if (kind === "petals") {
@@ -1355,7 +1358,7 @@ export default class BaseLevel extends Phaser.Scene {
           angle: { min: -10, max: 10 },
           scale: { start: 0.9, end: 0.3 },
           alpha: { start: 0.8, end: 0.1 },
-          frequency: 400,
+          frequency: Math.round(400 * freqMul),
         })
         .setDepth(1);
     } else if (kind === "rain") {
@@ -1368,7 +1371,7 @@ export default class BaseLevel extends Phaser.Scene {
           speedX: { min: -40, max: -10 },
           scale: { start: 1, end: 1 },
           alpha: { start: 0.6, end: 0.4 },
-          frequency: 20,
+          frequency: Math.max(30, Math.round(20 * freqMul)),
         })
         .setDepth(1);
     } else if (kind === "snow") {
@@ -1381,7 +1384,7 @@ export default class BaseLevel extends Phaser.Scene {
           speedX: { min: -15, max: 15 },
           scale: { start: 1, end: 0.5 },
           alpha: { start: 0.9, end: 0.4 },
-          frequency: 220,
+          frequency: Math.round(220 * freqMul),
         })
         .setDepth(1);
     }

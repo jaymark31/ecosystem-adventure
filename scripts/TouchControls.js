@@ -10,6 +10,7 @@
    ===================================================================== */
 
 import GameState from "./GameState.js";
+import FullscreenManager from "./FullscreenManager.js";
 
 const hasWindow = typeof window !== "undefined";
 
@@ -69,6 +70,7 @@ function positionControls() {
   const s = Math.max(0.72, Math.min(1.3, Math.min(rect.width, rect.height) / 600));
   root.style.setProperty("--tc", s);
   const padX = 16 + readSafe("--ea-safe-x", 0);
+  const padT = 12 + readSafe("--ea-safe-t", 0);
   const padB = 18 + readSafe("--ea-safe-b", 0);
   const el = (sel) => root.querySelector(sel);
   el(".tc-joy").style.left = `${rect.left + padX + JOY_R * s}px`;
@@ -81,6 +83,8 @@ function positionControls() {
   el(".tc-inv").style.top = `${rect.bottom - padB - 156 * s}px`;
   el(".tc-pause").style.left = `${rect.right - padX - 152 * s}px`;
   el(".tc-pause").style.top = `${rect.bottom - padB - 156 * s}px`;
+  el(".tc-fs").style.left = `${rect.right - padX - 32 * s}px`;
+  el(".tc-fs").style.top = `${rect.top + padT + 32 * s}px`;
 }
 
 export function show() {
@@ -121,7 +125,8 @@ function build() {
     '<button class="tc-btn tc-action" type="button" aria-label="Action">🌱</button>' +
     '<button class="tc-btn tc-run" type="button" aria-label="Run">⚡</button>' +
     '<button class="tc-btn tc-inv" type="button" aria-label="Inventory">🎒</button>' +
-    '<button class="tc-btn tc-pause" type="button" aria-label="Pause">⏸</button>';
+    '<button class="tc-btn tc-pause" type="button" aria-label="Pause">⏸</button>' +
+    '<button class="tc-btn tc-fs" type="button" aria-label="Toggle fullscreen">⛶</button>';
   document.body.appendChild(root);
 
   const s = Math.max(0.72, Math.min(1.3, Math.min(window.innerWidth, window.innerHeight) / 600));
@@ -210,35 +215,15 @@ function build() {
   bindTap(root.querySelector(".tc-pause"), () => {
     presses.pause = true;
   });
+  bindTap(root.querySelector(".tc-fs"), () => {
+    FullscreenManager.toggleFullscreen();
+  });
   bindHold(root.querySelector(".tc-run"), (v) => {
     held.run = v;
   });
 
   window.addEventListener("resize", positionControls);
   window.addEventListener("orientationchange", positionControls);
-
-  const hint = document.createElement("div");
-  hint.id = "tc-rotate-hint";
-  hint.textContent = "🔁 Rotate your device for a bigger view";
-  document.body.appendChild(hint);
-  const updateHint = () => {
-    let portrait = false;
-    try {
-      portrait = window.matchMedia("(orientation: portrait)").matches;
-    } catch (_) {
-      portrait = window.innerHeight > window.innerWidth;
-    }
-    hint.style.display = portrait ? "block" : "none";
-  };
-  window.addEventListener("resize", updateHint);
-  window.addEventListener("orientationchange", updateHint);
-  updateHint();
-  setTimeout(() => {
-    if (hint.parentNode) hint.parentNode.removeChild(hint);
-  }, 6000);
-  hint.addEventListener("click", () => {
-    if (hint.parentNode) hint.parentNode.removeChild(hint);
-  });
 }
 
 if (TOUCH && hasWindow) {

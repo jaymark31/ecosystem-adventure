@@ -38,6 +38,12 @@ Eco Health) above 80%!
   cycling eco-facts while textures are generated
 - **Save & error hardening** — versioned saves, corruption-safe loading, a
   full-screen error overlay with reload, and responsive scaling (480→1920 wide)
+- **Fully responsive + fullscreen** — Phaser FIT scaling with auto-centering on
+  every screen; fullscreen toggles on the main menu, in Settings, in the pause
+  menu, via the in-game `F` key and via a mobile fullscreen button; enter/exit
+  notifications; a "rotate your device" prompt on portrait phones
+- **Auto graphics quality** — tablets default to Medium, phones to Low,
+  desktops to High (Manual Low / Medium / High still available in Settings)
 - **Win condition** — finish all 5 levels, score ≥80% on every quiz, keep
   overall Eco Health ≥80% → **Eco Ranger Certificate**
 
@@ -50,13 +56,15 @@ Eco Health) above 80%!
 | `W A S D` / Arrow keys | Move |
 | `SHIFT` | Run (uses Energy) |
 | `SPACE` | Interact / plant / rescue |
-| `ESC` | Pause |
+| `ESC` | Pause (in-game) / exit fullscreen |
 | `F` | Toggle fullscreen |
 
 **Touch / tablet:** on devices with a coarse pointer the game shows virtual
 controls — a drag joystick on the left plus Action / Run / Inventory / Pause
-buttons on the right. A hint tells you to rotate to landscape for the best
-experience; the HUD automatically adapts on small screens.
+and Fullscreen buttons on the right. In portrait, a friendly "rotate your
+device" prompt appears and disappears automatically once you rotate to
+landscape; the HUD adapts on small screens. Entering/exiting fullscreen shows
+a small on-screen notice.
 
 ---
 
@@ -133,6 +141,13 @@ Static deploy, no build step. On **Vercel**, import the repo and the included
 headers for the local Phaser lib). You can also drop the folder into any static
 host (GitHub Pages, Netlify, etc.).
 
+> **A note on installable apps:** as an HTML5 game this project runs in a web
+> browser on desktops, tablets and phones — it cannot become an installable app
+> on its own. If you later want it to behave like a native app, turn it into a
+> **Progressive Web App (PWA)** (manifest + service worker, both easy to add) or
+> package it for Android/iOS with **Capacitor** or **Cordova** — no game code
+> needs to be rewritten.
+
 ---
 
 ## 📁 Project Structure
@@ -148,6 +163,8 @@ ecosystem-adventure/
 │   └── lib/phaser.min.js   # local Phaser 3.60.0
 ├── scripts/
 │   ├── GameState.js        # shared persistent + run state
+│   ├── DisplayManager.js   # device detection, auto graphics quality, rotate prompt
+│   ├── FullscreenManager.js# fullscreen API wrapper + enter/exit notifications
 │   ├── Utilities.js        # all game data (levels, quizzes, achievements...)
 │   ├── TextureFactory.js   # procedural sprites/tiles/animations
 │   ├── AudioManager.js     # Web Audio SFX / ambience / music
@@ -229,9 +246,11 @@ panel in the pause menu:
 
 - **Volume sliders** — Master, Music and SFX (music also crossfades between
   themes)
-- **Graphics quality** — Low / Medium / High (Low skips decorative ambient
-  particles for better performance)
-- **Fullscreen** toggle (`F` in-game)
+- **Graphics quality** — Low / Medium / High. A sensible default is chosen
+  automatically from the device (desktop → High, tablet → Medium, phone →
+  Low) until you pick one yourself; Low skips decorative ambient particles
+- **Fullscreen** — toggle from the main menu (top-right button), the Settings
+  panel, the pause menu, the mobile fullscreen button, or press `F`
 - **Large Text** mode — larger HUD/game font
 - **High Contrast** mode — stronger borders and outline for buttons/links
 - **Colorblind Palette** mode — palette-shifted ecosystem art
