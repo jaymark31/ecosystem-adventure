@@ -295,6 +295,15 @@ async function main() {
   const events = await page.evaluate(() => {
     const s = window.game.scene.getScene("WetlandScene");
     const out = {};
+    // The scene's own loop timers may already have fired an event; reset the
+    // per-event state so each manual trigger below is deterministic.
+    s._seepEvent = null;
+    s._duckEvent = null;
+    s._flockEvent = null;
+    s._washEvent = null;
+    for (const t of ["_seepTimer", "_duckTimer", "_flockTimer", "_washTimer"]) {
+      if (s[t]) { s[t].remove(); s[t] = null; }
+    }
     const findWater = () => {
       for (let i = 0; i < 300; i++) {
         const x = 100 + Math.random() * (s.W - 200);

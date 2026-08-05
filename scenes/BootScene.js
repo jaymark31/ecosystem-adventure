@@ -9,7 +9,7 @@ import TextureFactory from "../scripts/TextureFactory.js";
 import GameState from "../scripts/GameState.js";
 import { randomFact, GAME_TITLE, GAME_VERSION } from "../scripts/Utilities.js";
 
-const FONT = "'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', 'Segoe UI', sans-serif";
+const BOOT_FONT = "'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', 'Segoe UI', sans-serif";
 
 export default class BootScene extends Phaser.Scene {
   constructor() {
@@ -33,7 +33,7 @@ export default class BootScene extends Phaser.Scene {
 
     // Animated logo: gently pulsing globe
     const globe = this.add
-      .text(w / 2, h * 0.2, "🌍", { fontFamily: FONT, fontSize: 64 })
+      .text(w / 2, h * 0.2, "🌍", { fontFamily: BOOT_FONT, fontSize: 64 })
       .setOrigin(0.5);
     if (!reduced) {
       this.tweens.add({
@@ -49,7 +49,7 @@ export default class BootScene extends Phaser.Scene {
     // Title
     this.add
       .text(w / 2, h * 0.33, GAME_TITLE, {
-        fontFamily: FONT,
+        fontFamily: BOOT_FONT,
         fontSize: 40,
         color: "#ffffff",
         stroke: "#15302a",
@@ -60,7 +60,7 @@ export default class BootScene extends Phaser.Scene {
 
     this.add
       .text(w / 2, h * 0.43, "Preparing your mission...", {
-        fontFamily: FONT,
+        fontFamily: BOOT_FONT,
         fontSize: 18,
         color: "#f2d53f",
       })
@@ -87,14 +87,14 @@ export default class BootScene extends Phaser.Scene {
     // Rotating educational facts
     this.add
       .text(w / 2, h * 0.66, "DID YOU KNOW?", {
-        fontFamily: FONT,
+        fontFamily: BOOT_FONT,
         fontSize: 18,
         color: "#f2d53f",
       })
       .setOrigin(0.5);
     this.tipText = this.add
       .text(w / 2, h * 0.74, randomFact(), {
-        fontFamily: FONT,
+        fontFamily: BOOT_FONT,
         fontSize: 16,
         color: "#ffffff",
         wordWrap: { width: barW + 80 },
@@ -107,7 +107,7 @@ export default class BootScene extends Phaser.Scene {
 
     this.add
       .text(w / 2, h - 20, `v${GAME_VERSION}`, {
-        fontFamily: FONT,
+        fontFamily: BOOT_FONT,
         fontSize: 12,
         color: "#ffffff",
       })

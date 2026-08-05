@@ -18,7 +18,7 @@ import { ACTION_POINTS } from "../scripts/ScoreManager.js";
 import { splitIntoLines } from "../scripts/InteractiveContent.js";
 import { LEVEL_BY_SCENE, clamp, randInt } from "../scripts/Utilities.js";
 
-const TILE = 32;
+const WETLAND_TILE = 32;
 
 // Show the Wildlife Researcher intro at most once per game session.
 let _wetlandIntroShown = false;
@@ -670,8 +670,8 @@ export default class WetlandScene extends BaseLevel {
   // ==================================================================
   _landSpot() {
     for (let i = 0; i < 60; i++) {
-      const x = randInt(2, Math.floor(this.W / TILE) - 3) * TILE + TILE / 2;
-      const y = randInt(2, Math.floor(this.H / TILE) - 3) * TILE + TILE / 2;
+      const x = randInt(2, Math.floor(this.W / WETLAND_TILE) - 3) * WETLAND_TILE + WETLAND_TILE / 2;
+      const y = randInt(2, Math.floor(this.H / WETLAND_TILE) - 3) * WETLAND_TILE + WETLAND_TILE / 2;
       const t = this._tileAt(x, y);
       if (t === 0 || t === 3 || t === 4) return { x, y };
     }
@@ -680,8 +680,8 @@ export default class WetlandScene extends BaseLevel {
 
   _waterSpot() {
     for (let i = 0; i < 60; i++) {
-      const x = randInt(2, Math.floor(this.W / TILE) - 3) * TILE + TILE / 2;
-      const y = randInt(2, Math.floor(this.H / TILE) - 3) * TILE + TILE / 2;
+      const x = randInt(2, Math.floor(this.W / WETLAND_TILE) - 3) * WETLAND_TILE + WETLAND_TILE / 2;
+      const y = randInt(2, Math.floor(this.H / WETLAND_TILE) - 3) * WETLAND_TILE + WETLAND_TILE / 2;
       if (this._tileAt(x, y) === 2) return { x, y };
     }
     return null;

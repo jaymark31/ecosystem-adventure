@@ -17,7 +17,7 @@ import { ACTION_POINTS } from "../scripts/ScoreManager.js";
 import { splitIntoLines } from "../scripts/InteractiveContent.js";
 import { LEVEL_BY_SCENE, clamp, randInt } from "../scripts/Utilities.js";
 
-const TILE = 32;
+const GRASS_TILE = 32;
 
 // Show the Marine Biologist intro at most once per game session.
 let _grasslandIntroShown = false;
@@ -591,8 +591,8 @@ export default class GrasslandScene extends BaseLevel {
   // ==================================================================
   _landSpot() {
     for (let i = 0; i < 60; i++) {
-      const x = randInt(2, Math.floor(this.W / TILE) - 3) * TILE + TILE / 2;
-      const y = randInt(2, Math.floor(this.H / TILE) - 3) * TILE + TILE / 2;
+      const x = randInt(2, Math.floor(this.W / GRASS_TILE) - 3) * GRASS_TILE + GRASS_TILE / 2;
+      const y = randInt(2, Math.floor(this.H / GRASS_TILE) - 3) * GRASS_TILE + GRASS_TILE / 2;
       const t = this._tileAt(x, y);
       if (t === 0 || t === 3 || t === 4) return { x, y };
     }

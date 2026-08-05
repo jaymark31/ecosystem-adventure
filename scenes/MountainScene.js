@@ -21,7 +21,7 @@ import { ACTION_POINTS } from "../scripts/ScoreManager.js";
 import { splitIntoLines } from "../scripts/InteractiveContent.js";
 import { LEVEL_BY_SCENE, clamp, randInt } from "../scripts/Utilities.js";
 
-const TILE = 32;
+const MOUNTAIN_TILE = 32;
 
 // The player must be standing within this distance of an overlook for the
 // survey drone to reach a mining site (satisfies "use the drone from the
@@ -707,8 +707,8 @@ export default class MountainScene extends BaseLevel {
   // ==================================================================
   _landSpot() {
     for (let i = 0; i < 60; i++) {
-      const x = randInt(2, Math.floor(this.W / TILE) - 3) * TILE + TILE / 2;
-      const y = randInt(2, Math.floor(this.H / TILE) - 3) * TILE + TILE / 2;
+      const x = randInt(2, Math.floor(this.W / MOUNTAIN_TILE) - 3) * MOUNTAIN_TILE + MOUNTAIN_TILE / 2;
+      const y = randInt(2, Math.floor(this.H / MOUNTAIN_TILE) - 3) * MOUNTAIN_TILE + MOUNTAIN_TILE / 2;
       const t = this._tileAt(x, y);
       if (t === 0 || t === 3 || t === 4) return { x, y };
     }

@@ -17,7 +17,7 @@ import { ACTION_POINTS } from "../scripts/ScoreManager.js";
 import { splitIntoLines } from "../scripts/InteractiveContent.js";
 import { LEVEL_BY_SCENE, choose, clamp, randInt } from "../scripts/Utilities.js";
 
-const TILE = 32;
+const OCEAN_TILE = 32;
 
 // Show the Forest Ranger intro at most once per game session.
 let _oceanIntroShown = false;
@@ -391,8 +391,8 @@ export default class OceanScene extends BaseLevel {
   // ==================================================================
   _waterSpot() {
     for (let i = 0; i < 40; i++) {
-      const x = randInt(3, Math.floor(this.W / TILE) - 4) * TILE + TILE / 2;
-      const y = randInt(3, Math.floor(this.H / TILE) - 4) * TILE + TILE / 2;
+      const x = randInt(3, Math.floor(this.W / OCEAN_TILE) - 4) * OCEAN_TILE + OCEAN_TILE / 2;
+      const y = randInt(3, Math.floor(this.H / OCEAN_TILE) - 4) * OCEAN_TILE + OCEAN_TILE / 2;
       if (this._tileAt(x, y) === 2) return { x, y };
     }
     return { x: this.spawn.x + 200, y: this.spawn.y };
@@ -400,8 +400,8 @@ export default class OceanScene extends BaseLevel {
 
   _landSpot() {
     for (let i = 0; i < 60; i++) {
-      const x = randInt(2, Math.floor(this.W / TILE) - 3) * TILE + TILE / 2;
-      const y = randInt(2, Math.floor(this.H / TILE) - 3) * TILE + TILE / 2;
+      const x = randInt(2, Math.floor(this.W / OCEAN_TILE) - 3) * OCEAN_TILE + OCEAN_TILE / 2;
+      const y = randInt(2, Math.floor(this.H / OCEAN_TILE) - 3) * OCEAN_TILE + OCEAN_TILE / 2;
       const t = this._tileAt(x, y);
       if (t === 0 || t === 3) return { x, y };
     }

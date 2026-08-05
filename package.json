@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "echo \"Open index.html in your browser (or run: npx http-server .)\" && npx --yes http-server . -p 8080 -o",
+    "bundle": "node scripts/bundle.js",
     "check": "node scripts/check.js",
     "smoke": "node scripts/smoke.js",
     "flow": "node scripts/flow.js",

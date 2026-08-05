@@ -11,7 +11,7 @@
 import { FONT } from "./Widgets.js";
 
 const MAX_VISIBLE = 5;
-const SLOT_H = 44;
+const NOTIFY_SLOT_H = 44;
 const W_MAX = 340;
 
 export default class NotificationManager {
@@ -67,9 +67,9 @@ export default class NotificationManager {
 
     const g = s.add.graphics();
     g.fillStyle(0x15302a, 0.92);
-    g.fillRoundedRect(-tw / 2, -SLOT_H / 2, tw, SLOT_H, SLOT_H / 2);
+    g.fillRoundedRect(-tw / 2, -NOTIFY_SLOT_H / 2, tw, NOTIFY_SLOT_H, NOTIFY_SLOT_H / 2);
     g.lineStyle(2, 0x7cc98a, 0.7);
-    g.strokeRoundedRect(-tw / 2, -SLOT_H / 2, tw, SLOT_H, SLOT_H / 2);
+    g.strokeRoundedRect(-tw / 2, -NOTIFY_SLOT_H / 2, tw, NOTIFY_SLOT_H, NOTIFY_SLOT_H / 2);
     container.add(g);
 
     if (cfg.icon) {
@@ -115,7 +115,7 @@ export default class NotificationManager {
 
   _layout() {
     this.items.forEach((it, i) => {
-      const ty = this.baseY - i * SLOT_H;
+      const ty = this.baseY - i * NOTIFY_SLOT_H;
       if (it.y !== ty) {
         it.y = ty;
         this.scene.tweens.add({ targets: it.container, y: ty, duration: 260, ease: "Quad.easeOut" });

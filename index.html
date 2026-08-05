@@ -28,7 +28,14 @@
       );
     }
   </script>
-
-  <script type="module" src="main.js"></script>
+  <script>
+    // Chromium blocks ES-module loading over file:// (CORS), so a game opened
+    // straight from disk uses the generated classic-script bundle instead.
+    if (location.protocol === "file:") {
+      document.write('<script src="assets/bundle.js"><\/script>');
+    } else {
+      document.write('<script type="module" src="main.js"><\/script>');
+    }
+  </script>
 </body>
 </html>
