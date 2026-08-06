@@ -113,23 +113,30 @@ export default class BootScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    // Small delay so the loading UI is visible, then generate everything.
-    this.time.delayedCall(120, () => {
-      const t0 = performance.now();
-      TextureFactory.generateAll(this);
-      // Fill the bar to indicate completion.
-      if (this.loadingFill) this.loadingFill.scaleX = 1;
-      const ms = Math.round(performance.now() - t0);
-      console.log(`[Ecosystem Adventure] Assets generated in ${ms}ms`);
+    // Load the player portrait (assets/images/character.jpg) if present; the
+    // TextureFactory swaps the cartoon head for the photo face when it exists.
+    this.load.image("player_photo", "assets/images/character.jpg");
 
-      // Give the bar/fact a moment to be seen before leaving.
-      this.time.delayedCall(260, () => {
-        this.cameras.main.fadeOut(450, 0, 0, 0);
-        this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-          this.scene.start("MainMenu");
+    // Small delay so the loading UI is visible, then generate everything.
+    this.load.once(Phaser.Loader.Events.COMPLETE, () => {
+      this.time.delayedCall(120, () => {
+        const t0 = performance.now();
+        TextureFactory.generateAll(this);
+        // Fill the bar to indicate completion.
+        if (this.loadingFill) this.loadingFill.scaleX = 1;
+        const ms = Math.round(performance.now() - t0);
+        console.log(`[Ecosystem Adventure] Assets generated in ${ms}ms`);
+
+        // Give the bar/fact a moment to be seen before leaving.
+        this.time.delayedCall(260, () => {
+          this.cameras.main.fadeOut(450, 0, 0, 0);
+          this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+            this.scene.start("MainMenu");
+          });
         });
       });
     });
+    this.load.start();
   }
 
   _cycleFact() {

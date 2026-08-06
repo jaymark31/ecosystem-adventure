@@ -20,7 +20,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "assets", "bundle.js");
 
 // Development/test harnesses that are never part of the game itself.
-const EXCLUDE = /(^|\/)(check|smoke|flow|verify_\w+|bundle)\.js$/i;
+const EXCLUDE = /(^|\/)(check|smoke|flow|gen-icons|verify_\w+|bundle)\.js$/i;
 
 const IMPORT_FROM = /^import\s+([\s\S]*?)\s+from\s*["']([^"']+)["']\s*;?/gm;
 const IMPORT_SIDE = /^import\s*["']([^"']+)["']\s*;?/gm;

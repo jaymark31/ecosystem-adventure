@@ -34,6 +34,87 @@ function tileset(scene, key, drawFns) {
   g.destroy();
 }
 
+/**
+ * Locate the face in a photo via skin-tone detection: the biggest cluster
+ * of skin pixels in the upper part of the image. Returns a square crop
+ * rect {sx, sy, side}, or null if no face is found.
+ */
+function detectFaceRect(img, w, h) {
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0);
+  const d = ctx.getImageData(0, 0, w, h).data;
+  let minX = Infinity, maxX = -1, minY = Infinity, maxY = -1;
+  for (let y = 0; y < h; y += 3) {
+    for (let x = 0; x < w; x += 3) {
+      if (y >= h * 0.6) break; // faces sit in the upper part of a portrait
+      const i = (y * w + x) * 4;
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      const mn = Math.min(r, g, b);
+      if (r > 95 && g > 40 && b > 20 && r > g && r > b && r - mn > 15) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (maxX < 0) return null;
+  const bw = maxX - minX;
+  const bh = maxY - minY;
+  const side = Math.round(Math.max(bw, bh * 0.5, 0.2 * Math.min(w, h)));
+  return {
+    sx: Math.max(0, Math.min(w - side, Math.round(minX + bw / 2 - side / 2))),
+    sy: Math.max(0, Math.round(minY)),
+    side,
+  };
+}
+
+/**
+ * Rebuild the player frames from a photo: the cartoon head is replaced by
+ * the photo face (clipped to a circle) on top of the procedural walking body.
+ * The walk/idle frame keys stay identical, so animations keep working.
+ */
+function photoPlayerFrames(scene, rect) {
+  const side = rect.side;
+  const face = scene.textures.createCanvas("player_face", side, side);
+  const fctx = face.getContext();
+  fctx.drawImage(
+    scene.textures.get("player_photo").getSourceImage(),
+    rect.sx, rect.sy, side, side, 0, 0, side, side
+  );
+  face.refresh();
+  const faceSrc = scene.textures.get("player_face").getSourceImage();
+
+  const buildFrame = (key, frame, headCY) => {
+    const g = scene.add.graphics();
+    drawPlayer(g, frame);
+    g.generateTexture(`${key}_raw`, 32, 32);
+    g.destroy();
+
+    const cv = scene.textures.createCanvas(key, 32, 32);
+    const ctx = cv.getContext();
+    ctx.drawImage(scene.textures.get(`${key}_raw`).getSourceImage(), 0, 0);
+    // Clip the photo to a circle so it reads as a head on the cartoon body.
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(16, headCY, 7.2, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(faceSrc, 16 - 7.5, headCY - 7.5, 15, 15);
+    ctx.restore();
+    cv.refresh();
+    scene.textures.remove(`${key}_raw`);
+  };
+
+  for (let f = 0; f < 4; f++) {
+    const bob = f % 2 === 0 ? 0 : (f === 1 ? 1 : -1);
+    buildFrame(`player_${f}`, f, 8 - Math.abs(bob) * 0.3);
+  }
+  buildFrame("player_idle_1", 0, 9);
+}
+
 function leaf(g, color, alpha, x, y, s) {
   g.fillStyle(color, alpha);
   g.fillEllipse(x, y, 5 * s, 3 * s);
@@ -2368,14 +2449,32 @@ export default class TextureFactory {
     }
 
     // ----- Player ------------------------------------------------------
-    for (let f = 0; f < 4; f++) {
-      tex(scene, `player_${f}`, 32, 32, (g) => drawPlayer(g, f));
+    if (scene.textures.exists("player_photo")) {
+      const img = scene.textures.get("player_photo").getSourceImage();
+      const rect = detectFaceRect(img, img.width, img.height);
+      if (rect) {
+        photoPlayerFrames(scene, rect);
+      } else {
+        console.warn("[Ecosystem Adventure] No face found in character.jpg — using the procedural player.");
+        tex(scene, "player_0", 32, 32, (g) => drawPlayer(g, 0));
+        tex(scene, "player_1", 32, 32, (g) => drawPlayer(g, 1));
+        tex(scene, "player_2", 32, 32, (g) => drawPlayer(g, 2));
+        tex(scene, "player_3", 32, 32, (g) => drawPlayer(g, 3));
+        tex(scene, "player_idle_1", 32, 32, (g) => {
+          g.translateCanvas(0, 1);
+          drawPlayer(g, 0);
+        });
+      }
+    } else {
+      for (let f = 0; f < 4; f++) {
+        tex(scene, `player_${f}`, 32, 32, (g) => drawPlayer(g, f));
+      }
+      // Idle frame variant: the standing pose shifted 1px down for a subtle bob.
+      tex(scene, "player_idle_1", 32, 32, (g) => {
+        g.translateCanvas(0, 1);
+        drawPlayer(g, 0);
+      });
     }
-    // Idle frame variant: the standing pose shifted 1px down for a subtle bob.
-    tex(scene, "player_idle_1", 32, 32, (g) => {
-      g.translateCanvas(0, 1);
-      drawPlayer(g, 0);
-    });
 
     // ----- Enemies / hazards ------------------------------------------
     for (let f = 0; f < 2; f++) {

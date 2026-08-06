@@ -21,7 +21,9 @@ Eco Health) above 80%!
 - **3 difficulty levels** (Easy / Medium / Hard) that change targets, timer and hazards
 - **Eco Health + Energy system**, first-aid kits and water droplets
 - **Procedural art & audio** — every sprite, sound and music loop is generated
-  in code, so no external asset files are needed
+  in code, so no external asset files are needed. (Optional: drop a photo at
+  `assets/images/character.jpg` and the game crops the face and puts it on the
+  player character's head over a moving cartoon body — see below)
 - **Save & Continue** — progress is stored in your browser (localStorage),
   with mid-level checkpoints
 - **Eco Library** — searchable encyclopedia (with categories & progress),
@@ -65,6 +67,21 @@ and Fullscreen buttons on the right. In portrait, a friendly "rotate your
 device" prompt appears and disappears automatically once you rotate to
 landscape; the HUD adapts on small screens. Entering/exiting fullscreen shows
 a small on-screen notice.
+
+---
+
+## 🧑🌾 Custom Character
+
+The player is an Eco Ranger drawn procedurally. To put **your own face** on the
+character instead:
+
+1. Save a photo of a face as `assets/images/character.jpg`
+2. Regenerate the bundle: `npm run bundle`
+3. Refresh the game — it automatically finds the face (skin-tone detection),
+   crops it to a circle, and keeps the walking/running cartoon body.
+
+If no face is detected (or the file is missing) the game falls back to the
+default procedural ranger, so it's safe to remove.
 
 ---
 
@@ -184,6 +201,7 @@ ecosystem-adventure/
 ├── assets/
 │   ├── bundle.js           # generated single-file build (npm run bundle)
 │   ├── icons/              # generated PWA icons (npm run icons)
+│   ├── images/             # optional character.jpg (custom player face)
 │   └── lib/phaser.min.js   # local Phaser 3.60.0
 ├── scripts/
 │   ├── GameState.js        # shared persistent + run state
