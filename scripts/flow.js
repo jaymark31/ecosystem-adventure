@@ -195,13 +195,16 @@ async function main() {
 
   await step("answer all 5 (option A), finish -> LevelSelect", async () => {
     for (let i = 0; i < 5; i++) {
-      await clickGame(276, 257);
-      await sleep(500);
-      await clickGame(480, 574);
-      await sleep(600);
+      await page.waitForSelector(".ec-quiz .ec-answer", { timeout: 5000 });
+      await page.click('.ec-quiz .ec-answer[data-idx="0"]');
+      await sleep(400);
+      await page.waitForSelector(".ec-quiz .ec-quiz-next:not([hidden])", { timeout: 5000 });
+      await page.click(".ec-quiz .ec-quiz-next");
+      await sleep(400);
     }
-    await sleep(800);
-    await clickGame(480, 366);
+    await sleep(600);
+    await page.waitForSelector(".ec-quiz .ec-quiz-next", { timeout: 5000 });
+    await page.click(".ec-quiz .ec-quiz-next");
     await sleep(1200);
     await expectScene("LevelSelect");
   });

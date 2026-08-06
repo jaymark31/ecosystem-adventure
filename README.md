@@ -43,7 +43,10 @@ Eco Health) above 80%!
 - **Fully responsive + fullscreen** — Phaser FIT scaling with auto-centering on
   every screen; fullscreen toggles on the main menu, in Settings, in the pause
   menu, via the in-game `F` key and via a mobile fullscreen button; enter/exit
-  notifications; a "rotate your device" prompt on portrait phones
+  notifications; a "rotate your device" prompt on portrait phones; the post-level
+  **quiz is a DOM overlay with a CSS Grid** (1 column on phones, 2×2 on
+  tablet/laptop/desktop) so all four answers stay fully visible from 320px
+  phones up to ultrawide displays
 - **Auto graphics quality** — tablets default to Medium, phones to Low,
   desktops to High (Manual Low / Medium / High still available in Settings)
 - **Win condition** — finish all 5 levels, score ≥80% on every quiz, keep

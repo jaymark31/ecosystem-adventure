@@ -368,3 +368,318 @@ body.high-contrast a {
 body.subtitles .ec-subtitle {
   display: block !important;
 }
+
+/* =====================================================================
+   Quiz interface (DOM overlay built by QuizScene).
+   Uses CSS Grid + fluid units (vw / rem / clamp) so the four answer
+   choices always stay fully visible and reflow across phones, tablets,
+   laptops, desktops and ultrawide displays. The overlay is fixed and
+   fills the viewport, so it is independent of the letterboxed canvas.
+   ===================================================================== */
+
+.ec-quiz {
+  position: fixed;
+  inset: 0;
+  z-index: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(10px, 3vw, 40px);
+  background: radial-gradient(ellipse at 50% 30%, #1d5c43 0%, #0c2b21 78%);
+  font-family: var(--ea-font);
+  color: #fff;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ec-quiz-inner {
+  box-sizing: border-box;
+  width: min(94vw, 1280px);
+  max-width: 1280px;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2.5vh, 28px);
+  padding: clamp(16px, 3vw, 40px);
+  background: rgba(21, 48, 42, 0.93);
+  border: 2px solid rgba(124, 201, 138, 0.55);
+  border-radius: clamp(14px, 2vw, 24px);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+  overflow-x: hidden;
+  overflow-y: auto;
+  animation: ec-quiz-in 0.35s ease-out;
+}
+
+@keyframes ec-quiz-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ec-quiz-title {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(1.15rem, 2.4vw, 1.7rem);
+  letter-spacing: 0.04em;
+  color: #fff;
+  text-shadow: 0 2px 0 #15302a;
+}
+
+.ec-quiz-progress {
+  margin-top: -0.5em;
+  text-align: center;
+  font-size: clamp(0.85rem, 1.6vw, 1.05rem);
+  color: #f2d53f;
+}
+
+.ec-quiz-question {
+  text-align: center;
+  font-size: clamp(1rem, 2.1vw, 1.4rem);
+  line-height: 1.45;
+  color: #fff;
+  text-shadow: 0 1px 0 #15302a;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  min-height: 2.2em;
+}
+
+/* Answer choices: CSS Grid. 2×2 on tablet/laptop/desktop, 1 column on
+   phones, compact 2 columns on short landscape screens. */
+.ec-quiz-answers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 24px);
+  width: 100%;
+}
+
+.ec-answer {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.6vw, 20px);
+  min-height: clamp(56px, 9vh, 88px);
+  width: 100%;
+  padding: clamp(12px, 1.8vw, 22px) clamp(14px, 2.2vw, 26px);
+  border-radius: clamp(10px, 1.4vw, 16px);
+  border: 2px solid rgba(124, 201, 138, 0.8);
+  background: #15302a;
+  color: #fff;
+  font-family: inherit;
+  font-size: clamp(0.95rem, 1.8vw, 1.2rem);
+  text-align: left;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease,
+    transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.ec-answer:hover:not(:disabled) {
+  background: #2e8b57;
+  border-color: #f2d53f;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+.ec-answer:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.ec-answer:focus-visible {
+  outline: 3px solid #f2d53f;
+  outline-offset: 2px;
+}
+
+.ec-answer:disabled {
+  cursor: default;
+}
+
+.ec-answer-letter {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.7em;
+  height: 1.7em;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  font-weight: bold;
+  font-size: 1.05em;
+  color: #f2d53f;
+}
+
+.ec-answer-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  hyphens: auto;
+}
+
+/* Answered states */
+.ec-answer.correct {
+  background: #2e8b57;
+  border-color: #7cc98a;
+}
+.ec-answer.correct .ec-answer-letter {
+  color: #fff;
+}
+.ec-answer.wrong {
+  background: #8a3a3a;
+  border-color: #d94f4f;
+}
+.ec-answer.wrong .ec-answer-letter {
+  color: #ffd2d2;
+}
+.ec-answer.dim {
+  background: #0f2420;
+  border-color: #555;
+}
+
+.ec-quiz-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(10px, 2vh, 18px);
+}
+
+.ec-quiz-explanation {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(0.9rem, 1.6vw, 1.1rem);
+  line-height: 1.4;
+  min-height: 1.4em;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: pre-line;
+}
+.ec-quiz-explanation.correct {
+  color: #7cc98a;
+}
+.ec-quiz-explanation.wrong {
+  color: #ffb3b3;
+}
+
+.ec-quiz-next {
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: clamp(0.95rem, 1.7vw, 1.15rem);
+  padding: clamp(10px, 1.4vw, 16px) clamp(28px, 4vw, 48px);
+  border-radius: 999px;
+  border: 2px solid #7cc98a;
+  background: #2e8b57;
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.ec-quiz-next:hover:not(:disabled) {
+  background: #3aa06a;
+  transform: translateY(-2px);
+}
+
+.ec-quiz-next:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* Results panel */
+.ec-quiz-inner.ec-quiz-results {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: clamp(14px, 3vh, 26px);
+}
+
+.ec-quiz-result-percent {
+  font-size: clamp(2rem, 6vw, 3.4rem);
+  font-weight: bold;
+  line-height: 1.1;
+}
+
+.ec-quiz-result-msg {
+  font-size: clamp(1rem, 2vw, 1.4rem);
+  line-height: 1.4;
+  max-width: 42ch;
+}
+
+.ec-quiz-result-note {
+  color: #f2d53f;
+  font-size: clamp(0.9rem, 1.7vw, 1.1rem);
+  line-height: 1.4;
+  max-width: 52ch;
+}
+
+/* --- Breakpoints ------------------------------------------------ */
+
+/* Mobile (≤767px): single column of answers. */
+@media (max-width: 767px) {
+  .ec-quiz-answers {
+    grid-template-columns: 1fr;
+  }
+  .ec-quiz {
+    padding: clamp(8px, 2vw, 18px);
+  }
+}
+
+/* Tablet (768px–1023px): 2 columns. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .ec-quiz-answers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Laptop (1024px–1439px): 2×2 grid, wider card. */
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .ec-quiz-inner {
+    width: min(92vw, 1200px);
+  }
+}
+
+/* Desktop (1440px+): 2×2 grid, generous max width. */
+@media (min-width: 1440px) {
+  .ec-quiz-inner {
+    width: min(90vw, 1280px);
+  }
+}
+
+/* Short landscape screens (rotated phones): compact, keep 2 columns so
+   all four answers stay visible without scrolling. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .ec-quiz-inner {
+    gap: clamp(8px, 2vh, 14px);
+    padding: clamp(12px, 2vh, 20px);
+  }
+  .ec-answer {
+    min-height: 46px;
+    padding: 10px 16px;
+  }
+  .ec-quiz-question {
+    min-height: 1.5em;
+  }
+}
+
+/* --- Accessibility hooks ------------------------------------------ */
+
+body.large-text .ec-quiz {
+  font-size: 118%;
+}
+
+body.high-contrast .ec-answer,
+body.high-contrast .ec-quiz-next,
+body.high-contrast .ec-quiz-inner {
+  border-width: 3px;
+  outline: 2px solid #15302a;
+}
+
+body.reduced-motion .ec-quiz *,
+body.reduced-motion .ec-quiz *::before,
+body.reduced-motion .ec-quiz *::after {
+  transition-duration: 0.001ms !important;
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+}

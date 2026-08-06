@@ -12,7 +12,7 @@
    and old caches are cleaned up on the next visit.
    ===================================================================== */
 
-const VERSION = "1.1.0";
+const VERSION = "1.2.0";
 const CACHE = `ecosystem-adventure-${VERSION}`;
 
 const PRECACHE = [
