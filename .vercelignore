@@ -4,8 +4,10 @@ package.json
 package-lock.json
 scripts/check.js
 scripts/flow.js
+scripts/gen-icons.js
 scripts/smoke.js
 scripts/verify_hud.js
+scripts/verify_pwa.js
 scripts/verify_touch.js
 vercel.json
 .git

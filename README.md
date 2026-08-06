@@ -128,6 +128,9 @@ npm run flow    # end-to-end headless browser test (needs Chrome/Edge + npm inst
 - `node scripts/verify_touch.js` runs the same style of checks under a mobile
   (touch) viewport: virtual joystick movement, Action / Inventory / Pause
   buttons, and control repositioning after rotation.
+- `npm run verify:pwa` verifies the installable-app build: manifest + icons are
+  served, the service worker precaches the app shell, and the game still boots
+  with the network switched off.
 - `flow.js` / the `verify:*` scripts need the `puppeteer-core` devDependency
   (`npm install`) and a local Chrome/Edge; they auto-detect the browser, or
   set `BROWSER_PATH`.
@@ -141,12 +144,30 @@ Static deploy, no build step. On **Vercel**, import the repo and the included
 headers for the local Phaser lib). You can also drop the folder into any static
 host (GitHub Pages, Netlify, etc.).
 
-> **A note on installable apps:** as an HTML5 game this project runs in a web
-> browser on desktops, tablets and phones — it cannot become an installable app
-> on its own. If you later want it to behave like a native app, turn it into a
-> **Progressive Web App (PWA)** (manifest + service worker, both easy to add) or
-> package it for Android/iOS with **Capacitor** or **Cordova** — no game code
-> needs to be rewritten.
+---
+
+## 📲 Installable App (PWA)
+
+The game is a **Progressive Web App** — once it's hosted on any HTTPS site
+(Vercel, GitHub Pages, Netlify, …), visitors can **install** it so it launches
+fullscreen like a native app and even works **fully offline**:
+
+- **Android / Chrome / Edge / desktop:** click the *Install* (⊕) icon in the
+  address bar, or the "Install app" option in the browser menu.
+- **iOS Safari:** tap **Share → Add to Home Screen**.
+- Installed icon comes from `assets/icons/` (procedurally generated, no image
+  assets needed); the page has a web app manifest (`manifest.webmanifest`) and
+  a service worker (`sw.js`) that precaches the whole app shell.
+
+Regenerate the icons after tweaking the design with:
+
+```bash
+npm run icons
+```
+
+> The service worker caches the app shell at install time and refreshes it
+> whenever `VERSION` in `sw.js` is bumped, so game updates require a new
+> version number there. Saves still live in `localStorage` and work offline.
 
 ---
 
@@ -157,9 +178,12 @@ ecosystem-adventure/
 ├── index.html              # HTML entry (loads Phaser + bundle.js; ?dev = ES modules)
 ├── style.css               # host page styling
 ├── main.js                 # Phaser.Game config + scene registry
+├── manifest.webmanifest    # PWA manifest (installable app metadata + icons)
+├── sw.js                   # PWA service worker (offline app-shell cache)
 ├── package.json
 ├── assets/
 │   ├── bundle.js           # generated single-file build (npm run bundle)
+│   ├── icons/              # generated PWA icons (npm run icons)
 │   └── lib/phaser.min.js   # local Phaser 3.60.0
 ├── scripts/
 │   ├── GameState.js        # shared persistent + run state
@@ -190,6 +214,7 @@ ecosystem-adventure/
 │   ├── smoke.js            # dev: logic smoke tests
 │   ├── flow.js             # dev: end-to-end headless browser test
 │   ├── bundle.js           # dev: builds assets/bundle.js from the source modules
+│   ├── gen-icons.js        # dev: generates the PWA icons (npm run icons)
 │   └── verify_*.js         # dev: per-feature headless browser tests
 └── scenes/
     ├── BootScene.js        # generates assets + loading screen

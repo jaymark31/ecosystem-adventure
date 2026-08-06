@@ -6,10 +6,12 @@
   "scripts": {
     "start": "echo \"Open index.html in your browser (or run: npx http-server .)\" && npx --yes http-server . -p 8080 -o",
     "bundle": "node scripts/bundle.js",
+    "icons": "node scripts/gen-icons.js",
     "check": "node scripts/check.js",
     "smoke": "node scripts/smoke.js",
     "flow": "node scripts/flow.js",
     "verify:hud": "node scripts/verify_hud.js",
+    "verify:pwa": "node scripts/verify_pwa.js",
     "verify:grassland": "node scripts/verify_grassland.js",
     "verify:wetland": "node scripts/verify_wetland.js",
     "verify:mountain": "node scripts/verify_mountain.js"
